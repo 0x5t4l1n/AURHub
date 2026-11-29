@@ -84,7 +84,7 @@ async def get_package_info(name: str) -> Optional[dict]:
             pkg = _normalize_aur_package(results[0])
 
             # Check if installed
-            _, _, code = await _run_command(["pacman", "-Q", name], timeout=5)
+            _, _, code = await _run_command(["pacman", "-Q", "--", name], timeout=5)
             pkg["installed"] = code == 0
 
             return pkg
@@ -97,7 +97,7 @@ async def install_package(name: str) -> dict:
     """Install an AUR package using yay."""
     name = sanitize_package_name(name)
     stdout, stderr, code = await _run_command(
-        ["yay", "-S", "--noconfirm", name], timeout=600
+        ["yay", "-S", "--noconfirm", "--", name], timeout=600
     )
     return {
         "success": code == 0,
