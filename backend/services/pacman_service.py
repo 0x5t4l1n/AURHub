@@ -106,7 +106,7 @@ async def get_package_info(name: str) -> Optional[dict]:
 
     # Try sync database first
     stdout, stderr, code = await _run_command(
-        ["pacman", "-Si", name], timeout=10
+        ["pacman", "-Si", "--", name], timeout=10
     )
     if code == 0:
         info = _parse_package_info(stdout)
@@ -121,7 +121,7 @@ async def get_installed_info(name: str) -> Optional[dict]:
     """Get info about an installed package."""
     name = sanitize_package_name(name)
     stdout, stderr, code = await _run_command(
-        ["pacman", "-Qi", name], timeout=10
+        ["pacman", "-Qi", "--", name], timeout=10
     )
     if code == 0:
         info = _parse_package_info(stdout)
@@ -134,7 +134,7 @@ async def get_installed_info(name: str) -> Optional[dict]:
 async def is_installed(name: str) -> bool:
     """Check if a package is installed."""
     name = sanitize_package_name(name)
-    _, _, code = await _run_command(["pacman", "-Q", name], timeout=5)
+    _, _, code = await _run_command(["pacman", "-Q", "--", name], timeout=5)
     return code == 0
 
 
@@ -187,7 +187,7 @@ async def install_package(name: str) -> dict:
     """Install a package using pacman (requires pkexec)."""
     name = sanitize_package_name(name)
     stdout, stderr, code = await _run_command(
-        ["pkexec", "pacman", "-S", "--noconfirm", name], timeout=300
+        ["pkexec", "pacman", "-S", "--noconfirm", "--", name], timeout=300
     )
     return {
         "success": code == 0,
@@ -200,7 +200,7 @@ async def remove_package(name: str) -> dict:
     """Remove a package using pacman (requires pkexec)."""
     name = sanitize_package_name(name)
     stdout, stderr, code = await _run_command(
-        ["pkexec", "pacman", "-R", "--noconfirm", name], timeout=120
+        ["pkexec", "pacman", "-R", "--noconfirm", "--", name], timeout=120
     )
     return {
         "success": code == 0,

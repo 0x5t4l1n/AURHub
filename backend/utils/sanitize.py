@@ -8,7 +8,9 @@ import re
 
 # Strict whitelist: only allow valid package name characters
 # Arch package names: lowercase letters, digits, @, ., _, +, -
-PACKAGE_NAME_PATTERN = re.compile(r'^[a-zA-Z0-9@._+\-]+$')
+# The first character cannot be '-' or '.': pacman and yay read a leading '-'
+# as an option, and Arch does not allow either as the first character.
+PACKAGE_NAME_PATTERN = re.compile(r'^[a-zA-Z0-9@_+][a-zA-Z0-9@._+\-]*$')
 
 # Maximum lengths
 MAX_PACKAGE_NAME_LENGTH = 256
@@ -31,7 +33,8 @@ def sanitize_package_name(name: str) -> str:
     if not PACKAGE_NAME_PATTERN.match(name):
         raise ValueError(
             f"Invalid package name '{name}'. "
-            "Only letters, digits, @, ., _, +, - are allowed."
+            "Only letters, digits, @, ., _, +, - are allowed, "
+            "and the name cannot start with - or .."
         )
 
     return name
