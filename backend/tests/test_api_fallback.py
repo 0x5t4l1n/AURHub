@@ -4,15 +4,15 @@ import importlib
 import os
 import sys
 import tempfile
-import unittest
 from pathlib import Path
+from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+import httpx
 
 
-class ApiFallbackTests(unittest.TestCase):
-    def test_unknown_api_routes_return_json_404_instead_of_index_html(self):
+class ApiFallbackTests(IsolatedAsyncioTestCase):
+    async def test_unknown_api_routes_return_json_404_instead_of_index_html(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             dist_dir = Path(tmpdir) / "frontend" / "dist"
             dist_dir.mkdir(parents=True)
@@ -40,20 +40,22 @@ class ApiFallbackTests(unittest.TestCase):
 
                 main_mod = importlib.reload(main_mod)
 
-            client = TestClient(main_mod.app)
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=main_mod.app),
+                base_url="http://test",
+            ) as client:
+                res_unknown_api = await client.get("/api/package/git")
+                self.assertEqual(res_unknown_api.status_code, 404)
+                self.assertEqual(res_unknown_api.json(), {"detail": "Not found"})
 
-            res_unknown_api = client.get("/api/package/git")
-            self.assertEqual(res_unknown_api.status_code, 404)
-            self.assertEqual(res_unknown_api.json(), {"detail": "Not found"})
+                res_api_root = await client.get("/api")
+                self.assertEqual(res_api_root.status_code, 404)
+                self.assertEqual(res_api_root.json(), {"detail": "Not found"})
 
-            res_api_root = client.get("/api")
-            self.assertEqual(res_api_root.status_code, 404)
-            self.assertEqual(res_api_root.json(), {"detail": "Not found"})
+                res_health = await client.get("/api/health")
+                self.assertEqual(res_health.status_code, 200)
+                self.assertEqual(res_health.json()["status"], "healthy")
 
-            res_health = client.get("/api/health")
-            self.assertEqual(res_health.status_code, 200)
-            self.assertEqual(res_health.json()["status"], "healthy")
-
-            res_spa = client.get("/packages/git")
-            self.assertEqual(res_spa.status_code, 200)
-            self.assertIn("SPA", res_spa.text)
+                res_spa = await client.get("/packages/git")
+                self.assertEqual(res_spa.status_code, 200)
+                self.assertIn("SPA", res_spa.text)
