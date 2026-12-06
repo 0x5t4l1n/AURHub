@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Search as SearchIcon, Download } from 'lucide-react';
 import { useTheme } from '../lib/theme';
-import { api } from '../lib/api';
+import { api, useWriteBusy } from '../lib/api';
 import type { Package } from '../types';
 
 interface SearchProps {
@@ -10,6 +10,7 @@ interface SearchProps {
 
 export default function SearchPage({ onSelectPackage }: SearchProps) {
   const { theme } = useTheme();
+  const writeBusy = useWriteBusy();
   const isDark = theme === 'dark';
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('all');
@@ -209,7 +210,7 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
                         ) : (
                           <button
                             onClick={e => { e.stopPropagation(); handleInstall(pkg.name); }}
-                            disabled={installing === pkg.name}
+                            disabled={installing === pkg.name || writeBusy}
                             className="px-2 py-0.5 text-xs bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1"
                           >
                             <Download size={11} />

@@ -7,8 +7,32 @@ import type {
   Package,
   ScanResult,
 } from '../types';
+import { useSyncExternalStore } from 'react';
 
 const BASE = '/api';
+
+// Tracks package write requests in flight in this tab so their buttons can be disabled.
+let writesInFlight = 0;
+const busyListeners = new Set<() => void>();
+
+function subscribeWriteBusy(listener: () => void) {
+  busyListeners.add(listener);
+  return () => { busyListeners.delete(listener); };
+}
+
+function trackWrite<T>(run: () => Promise<T>): Promise<T> {
+  writesInFlight += 1;
+  busyListeners.forEach(l => l());
+  return run().finally(() => {
+    writesInFlight -= 1;
+    busyListeners.forEach(l => l());
+  });
+}
+
+/** True while a package write (install, remove, upgrade) started from this tab is running. */
+export function useWriteBusy(): boolean {
+  return useSyncExternalStore(subscribeWriteBusy, () => writesInFlight > 0);
+}
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${url}`, {
@@ -34,10 +58,10 @@ export const api = {
     request<InstalledResult>('/packages/installed'),
 
   installPackage: (name: string) =>
-    request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/install`, { method: 'POST' }),
+    trackWrite(() => request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/install`, { method: 'POST' })),
 
   removePackage: (name: string) =>
-    request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/remove`, { method: 'POST' }),
+    trackWrite(() => request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/remove`, { method: 'POST' })),
 
   scanPackage: (name: string) =>
     request<ScanResult>(`/packages/${encodeURIComponent(name)}/scan`),
@@ -47,7 +71,7 @@ export const api = {
     request<UpdatesResult>('/updates/check'),
 
   applyUpdates: () =>
-    request<{ success: boolean; message: string }>('/updates/apply', { method: 'POST' }),
+    trackWrite(() => request<{ success: boolean; message: string }>('/updates/apply', { method: 'POST' })),
 
   // Categories
   listCategories: () =>

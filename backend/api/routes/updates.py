@@ -6,6 +6,7 @@ Handles update checking and applying updates.
 from fastapi import APIRouter, Depends, HTTPException
 from api.routes.native import require_native
 from services import package_service
+from services.operation_lock import OperationBusy, exclusive_write
 
 router = APIRouter(prefix="/api/updates", tags=["updates"])
 
@@ -42,13 +43,16 @@ async def apply_updates():
             return stdout.decode(), stderr.decode(), proc.returncode
 
         # Run system update via yay (handles both pacman and AUR)
-        stdout, stderr, code = await _run_command(
-            ["yay", "-Syu", "--noconfirm"], timeout=600
-        )
+        async with exclusive_write():
+            stdout, stderr, code = await _run_command(
+                ["yay", "-Syu", "--noconfirm"], timeout=600
+            )
 
         return {
             "success": code == 0,
             "message": stdout if code == 0 else stderr,
         }
+    except OperationBusy as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Update failed: {str(e)}")
