@@ -35,8 +35,6 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       retain_image: true
-    secrets:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   publish:
     needs: validate
