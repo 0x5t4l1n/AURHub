@@ -46,6 +46,8 @@ def sanitize_search_query(query: str) -> str:
         raise ValueError("Search query cannot be empty")
 
     query = query.strip()
+    if not query:
+        raise ValueError("Search query cannot be empty")
 
     if len(query) > MAX_SEARCH_QUERY_LENGTH:
         raise ValueError(f"Search query too long (max {MAX_SEARCH_QUERY_LENGTH} chars)")

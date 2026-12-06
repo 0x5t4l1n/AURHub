@@ -18,10 +18,11 @@ class SearchRouteQueryTests(unittest.IsolatedAsyncioTestCase):
         self.db = patch.object(package_service, "db").start()
         self.db.get_cached_search = AsyncMock(return_value=None)
         self.db.set_cached_search = AsyncMock()
-        self.pacman = patch.object(
-            package_service.pacman_service, "search_packages", new_callable=AsyncMock
+        official_source = package_service.arch_catalog if package_service.CONTAINER_MODE else package_service.pacman_service
+        self.official = patch.object(
+            official_source, "search_packages", new_callable=AsyncMock
         ).start()
-        self.pacman.return_value = []
+        self.official.return_value = []
         self.aur = patch.object(
             package_service.aur_service, "search_packages", new_callable=AsyncMock
         ).start()
@@ -35,7 +36,19 @@ class SearchRouteQueryTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(ctx.exception.status_code, 400)
         self.assertIn("'('", ctx.exception.detail)
-        self.pacman.assert_not_called()
+        self.official.assert_not_called()
+        self.aur.assert_not_called()
+        self.db.set_cached_search.assert_not_called()
+
+    async def test_query_that_is_empty_after_trimming_is_rejected(self):
+        """Whitespace-only queries are rejected before cache or upstream access."""
+        with self.assertRaises(HTTPException) as ctx:
+            await packages.search_packages(q="   ", source="all")
+
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertEqual(ctx.exception.detail, "Search query cannot be empty")
+        self.db.get_cached_search.assert_not_called()
+        self.official.assert_not_called()
         self.aur.assert_not_called()
         self.db.set_cached_search.assert_not_called()
 
@@ -44,7 +57,7 @@ class SearchRouteQueryTests(unittest.IsolatedAsyncioTestCase):
         response = await packages.search_packages(q="git", source="all")
 
         self.assertEqual(response["query"], "git")
-        self.pacman.assert_awaited_once_with("git")
+        self.official.assert_awaited_once_with("git")
         self.aur.assert_awaited_once_with("git")
         self.db.get_cached_search.assert_awaited_once_with("git", "all")
         self.db.set_cached_search.assert_awaited_once_with("git", "all", [])
