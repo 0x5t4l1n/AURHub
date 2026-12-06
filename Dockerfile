@@ -15,7 +15,10 @@ ENV ARCHSTORE_MODE=container \
     PYTHONUNBUFFERED=1
 WORKDIR /app/backend
 COPY backend/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libssl3t64 libzstd1 openssl openssl-provider-legacy \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir -r /tmp/requirements.txt \
     && python -m pip uninstall --yes pip \
     && rm -rf /usr/local/lib/python3.12/ensurepip /tmp/requirements.txt \
     && install -d -o 10001 -g 10001 /data
