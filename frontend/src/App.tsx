@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTheme } from './lib/theme';
 import { api } from './lib/api';
 import Sidebar from './components/Sidebar';
@@ -20,25 +20,31 @@ export default function App() {
   const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
   const [previousPage, setPreviousPage] = useState<Page>('dashboard');
   const [backendStatus, setBackendStatus] = useState<'connected' | 'disconnected' | 'checking'>('checking');
+  const [mode, setMode] = useState<'native' | 'container' | null>(null);
   const [installedCount, setInstalledCount] = useState(0);
   const [updatesCount, setUpdatesCount] = useState(0);
 
-  useEffect(() => {
-    // Check backend health
+  const refreshStatus = useCallback(() => {
     api.health()
-      .then(() => setBackendStatus('connected'))
+      .then(({ mode }) => {
+        setMode(mode);
+        setBackendStatus('connected');
+        if (mode === 'native') {
+          api.listInstalled().then(data => setInstalledCount(data.count)).catch(() => {});
+          api.checkUpdates().then(data => setUpdatesCount(data.count)).catch(() => {});
+        }
+      })
       .catch(() => setBackendStatus('disconnected'));
-
-    // Get installed count
-    api.listInstalled()
-      .then(data => setInstalledCount(data.count))
-      .catch(() => {});
-
-    // Get updates count
-    api.checkUpdates()
-      .then(data => setUpdatesCount(data.count))
-      .catch(() => {});
   }, []);
+
+  useEffect(() => { refreshStatus(); }, [refreshStatus]);
+
+  const handleSync = () => {
+    setBackendStatus('checking');
+    refreshStatus();
+  };
+
+  const nativeManagement = mode === 'native';
 
   const navigate = (page: Page) => {
     setSelectedPackage(null);
@@ -56,23 +62,13 @@ export default function App() {
     setActivePage(previousPage);
   };
 
-  const handleSync = () => {
-    setBackendStatus('checking');
-    api.health()
-      .then(() => setBackendStatus('connected'))
-      .catch(() => setBackendStatus('disconnected'));
-    api.checkUpdates()
-      .then(data => setUpdatesCount(data.count))
-      .catch(() => {});
-  };
-
   const renderPage = () => {
     if (activePage === 'package-details' && selectedPackage) {
-      return <PackageDetails packageName={selectedPackage} onBack={goBack} />;
+      return <PackageDetails key={selectedPackage} packageName={selectedPackage} onBack={goBack} nativeManagement={nativeManagement} />;
     }
     switch (activePage) {
       case 'dashboard':
-        return <Dashboard onNavigate={navigate} onSelectPackage={selectPackage} />;
+        return <Dashboard nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
       case 'search':
         return <SearchPage onSelectPackage={selectPackage} />;
       case 'installed':
@@ -84,22 +80,23 @@ export default function App() {
       case 'settings':
         return <SettingsPage />;
       default:
-        return <Dashboard onNavigate={navigate} onSelectPackage={selectPackage} />;
+        return <Dashboard nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
     }
   };
 
   return (
     <div className={`h-screen flex flex-col ${isDark ? 'bg-dark-bg text-dark-text' : 'bg-light-bg text-light-text'}`}>
       <div className="flex flex-1 min-h-0">
-        <Sidebar activePage={activePage} onNavigate={navigate} />
+        <Sidebar nativeManagement={nativeManagement} activePage={activePage} onNavigate={navigate} />
         <div className="flex-1 flex flex-col min-w-0">
-          <Toolbar onNavigate={navigate} onSync={handleSync} updatesCount={updatesCount} />
+          <Toolbar nativeManagement={nativeManagement} onNavigate={navigate} onSync={handleSync} updatesCount={updatesCount} />
           <main className="flex-1 min-h-0 overflow-hidden">
             {renderPage()}
           </main>
         </div>
       </div>
       <StatusBar
+        mode={mode}
         backendStatus={backendStatus}
         installedCount={installedCount}
         updatesCount={updatesCount}

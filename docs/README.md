@@ -45,6 +45,8 @@
 
 ## Installation
 
+For the read-only browser container, see the [Docker and Compose guide](../README.md#docker).
+
 ### From the AUR (recommended)
 
 ```bash

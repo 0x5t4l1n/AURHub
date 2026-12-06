@@ -48,13 +48,13 @@ export default function Categories({ onSelectPackage }: CategoriesProps) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (activeCategory) {
-      setLoading(true);
-      api.getCategoryPackages(activeCategory)
-        .then(data => setPackages(data.results))
-        .catch(() => setPackages([]))
-        .finally(() => setLoading(false));
-    }
+    if (!activeCategory) return;
+    let current = true;
+    api.getCategoryPackages(activeCategory)
+      .then(data => { if (current) setPackages(data.results); })
+      .catch(() => { if (current) setPackages([]); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
   }, [activeCategory]);
 
   const panelClass = `border rounded-sm ${
@@ -76,7 +76,10 @@ export default function Categories({ onSelectPackage }: CategoriesProps) {
           return (
             <button
               key={cat.name}
-              onClick={() => setActiveCategory(active ? null : cat.name)}
+              onClick={() => {
+                setLoading(!active);
+                setActiveCategory(active ? null : cat.name);
+              }}
               className={`flex items-start gap-3 p-3 text-left border rounded-sm ${
                 active
                   ? 'border-arch-blue bg-arch-blue-light'

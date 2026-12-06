@@ -58,7 +58,7 @@ export const api = {
 
   // Health
   health: () =>
-    request<{ status: string; database: string; version: string }>('/health'),
+    request<{ status: string; database: string; version: string; mode: 'native' | 'container' }>('/health'),
 
   // Cache
   clearCache: () =>

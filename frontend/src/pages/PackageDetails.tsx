@@ -6,10 +6,11 @@ import type { Package, ScanResult } from '../types';
 
 interface PackageDetailsProps {
   packageName: string;
+  nativeManagement: boolean;
   onBack: () => void;
 }
 
-export default function PackageDetails({ packageName, onBack }: PackageDetailsProps) {
+export default function PackageDetails({ packageName, onBack, nativeManagement }: PackageDetailsProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [pkg, setPkg] = useState<Package | null>(null);
@@ -19,8 +20,6 @@ export default function PackageDetails({ packageName, onBack }: PackageDetailsPr
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setLoading(true);
-    setError('');
     Promise.all([
       api.getPackageInfo(packageName),
       api.scanPackage(packageName).catch(() => null),
@@ -39,7 +38,9 @@ export default function PackageDetails({ packageName, onBack }: PackageDetailsPr
       await api.installPackage(packageName);
       const info = await api.getPackageInfo(packageName);
       setPkg(info);
-    } catch {} finally { setActionLoading(false); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Package operation failed');
+    } finally { setActionLoading(false); }
   };
 
   const handleRemove = async () => {
@@ -48,7 +49,9 @@ export default function PackageDetails({ packageName, onBack }: PackageDetailsPr
       await api.removePackage(packageName);
       const info = await api.getPackageInfo(packageName);
       setPkg(info);
-    } catch {} finally { setActionLoading(false); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Package operation failed');
+    } finally { setActionLoading(false); }
   };
 
   const panel = `border rounded-sm ${isDark ? 'bg-dark-panel border-dark-border' : 'bg-light-panel border-light-border'}`;
@@ -75,7 +78,7 @@ export default function PackageDetails({ packageName, onBack }: PackageDetailsPr
     </div>
   );
 
-  const ensureArray = (val: any): string[] => {
+  const ensureArray = (val: unknown): string[] => {
     if (!val) return [];
     if (Array.isArray(val)) return val;
     if (typeof val === 'string') {
@@ -104,19 +107,21 @@ export default function PackageDetails({ packageName, onBack }: PackageDetailsPr
           </h1>
           <p className={`text-sm mt-1 ${sec}`}>{pkg.description}</p>
         </div>
-        <div className="flex gap-2">
-          {pkg.installed ? (
-            <button onClick={handleRemove} disabled={actionLoading}
-              className="px-3 py-1.5 text-sm border border-red-700 text-red-400 rounded-sm hover:bg-red-900/20 disabled:opacity-50 flex items-center gap-1.5">
-              <Trash2 size={14} /> {actionLoading ? 'Removing...' : 'Remove'}
-            </button>
-          ) : (
-            <button onClick={handleInstall} disabled={actionLoading}
-              className="px-3 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1.5">
-              <Download size={14} /> {actionLoading ? 'Installing...' : 'Install'}
-            </button>
-          )}
-        </div>
+        {nativeManagement && (
+          <div className="flex gap-2">
+            {pkg.installed ? (
+              <button onClick={handleRemove} disabled={actionLoading}
+                className="px-3 py-1.5 text-sm border border-red-700 text-red-400 rounded-sm hover:bg-red-900/20 disabled:opacity-50 flex items-center gap-1.5">
+                <Trash2 size={14} /> {actionLoading ? 'Removing...' : 'Remove'}
+              </button>
+            ) : (
+              <button onClick={handleInstall} disabled={actionLoading}
+                className="px-3 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1.5">
+                <Download size={14} /> {actionLoading ? 'Installing...' : 'Install'}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -131,8 +136,10 @@ export default function PackageDetails({ packageName, onBack }: PackageDetailsPr
               {pkg.source === 'aur' ? 'AUR' : pkg.repository || 'pacman'}
             </span>
           </div>
-          <div className={row}><span className={sec}>Status</span>
-            {pkg.installed ? <span className="text-green-500 text-xs">Installed</span> : <span className={`text-xs ${sec}`}>Not installed</span>}
+          <div className={row}><span className={sec}>{nativeManagement ? 'Status' : 'Scope'}</span>
+            {!nativeManagement ? <span className={`text-xs ${sec}`}>Catalog metadata</span>
+              : pkg.installed ? <span className="text-green-500 text-xs">Installed</span>
+              : <span className={`text-xs ${sec}`}>Not installed</span>}
           </div>
           {pkg.installed_version && <div className={row}><span className={sec}>Installed Version</span><span className="font-mono text-xs">{pkg.installed_version}</span></div>}
           {pkg.arch && <div className={row}><span className={sec}>Architecture</span><span className="text-xs">{pkg.arch}</span></div>}

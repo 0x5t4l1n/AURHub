@@ -1,10 +1,21 @@
 name: Build
 on:
+  workflow_call:
+    inputs:
+      retain_image:
+        type: boolean
+        default: false
+    secrets:
+      SONAR_TOKEN:
+        required: true
   push:
     branches:
-      - main
+      - feat/docker-ghcr-ci
   pull_request:
     types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+
 jobs:
   sonarqube:
     name: SonarQube
@@ -13,6 +24,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -34,3 +46,74 @@ jobs:
         timeout-minutes: 5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm run build
+
+  container:
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_IMAGE: aquasec/trivy:0.70.0@sha256:85e87be1a96459c38a4eea47dc64eb2d342bb14cd4b4cef96adcf6ff03378b7c
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build OCI image with SBOM and provenance
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64
+          tags: ghcr.io/0x5t4l1n/aurhub:sha-${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          outputs: type=oci,dest=${{ runner.temp }}/aurhub.oci.tar
+          sbom: generator=docker.io/docker/buildkit-syft-scanner@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
+          provenance: mode=min
+      - name: Load runnable image
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends skopeo
+          skopeo copy "oci-archive:$RUNNER_TEMP/aurhub.oci.tar" "docker-archive:$RUNNER_TEMP/aurhub.docker.tar:aurhub:ci"
+          docker load --input "$RUNNER_TEMP/aurhub.docker.tar"
+          docker image inspect aurhub:ci --format 'Runtime bytes {{.Size}}'
+          wc -c "$RUNNER_TEMP/aurhub.oci.tar"
+      - name: Check FastAPI, static assets, SQLite and backend restrictions
+        run: .github/scripts/smoke-container.sh aurhub:ci
+      - name: Audit installed Python dependencies
+        run: |
+          docker run --rm --entrypoint python aurhub:ci -c 'from importlib.metadata import distributions; print("\n".join(sorted("{}=={}".format(d.metadata["Name"], d.version) for d in distributions())))' > "$RUNNER_TEMP/python-packages.txt"
+          python -m pip install pip-audit==2.10.1
+          python -m pip_audit --requirement "$RUNNER_TEMP/python-packages.txt" --no-deps --disable-pip
+      - name: Scan image with Trivy
+        run: |
+          docker run --rm --mount "type=bind,source=$RUNNER_TEMP/aurhub.docker.tar,target=/scan/image.tar,readonly" \
+            "$TRIVY_IMAGE" image --input /scan/image.tar --scanners vuln,secret \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+      - name: Retain validated OCI archive for publishing
+        if: inputs.retain_image
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aurhub-oci-${{ github.sha }}
+          path: ${{ runner.temp }}/aurhub.oci.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1

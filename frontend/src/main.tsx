@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ThemeProvider } from './lib/theme'
+import { ThemeProvider } from './lib/ThemeProvider'
 import App from './App'
 import './index.css'
 

@@ -1,12 +1,13 @@
 import { useTheme } from '../lib/theme';
 
 interface StatusBarProps {
+  mode: 'native' | 'container' | null;
   backendStatus: 'connected' | 'disconnected' | 'checking';
   installedCount: number;
   updatesCount: number;
 }
 
-export default function StatusBar({ backendStatus, installedCount, updatesCount }: StatusBarProps) {
+export default function StatusBar({ mode, backendStatus, installedCount, updatesCount }: StatusBarProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -30,13 +31,13 @@ export default function StatusBar({ backendStatus, installedCount, updatesCount 
         Backend: {backendStatus}
       </span>
 
-      <span className={`w-px h-3 ${isDark ? 'bg-dark-border' : 'bg-light-border'}`} />
-
-      <span>Installed: {installedCount}</span>
-
-      <span className={`w-px h-3 ${isDark ? 'bg-dark-border' : 'bg-light-border'}`} />
-
-      <span>Updates: {updatesCount}</span>
+      {mode === 'container' && <span>Container mode · Catalog browsing only</span>}
+      {mode === 'native' && (
+        <>
+          <span>Installed: {installedCount}</span>
+          <span>Updates: {updatesCount}</span>
+        </>
+      )}
 
       <div className="flex-1" />
 

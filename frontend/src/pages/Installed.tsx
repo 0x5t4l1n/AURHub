@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Trash2, Info } from 'lucide-react';
 import { useTheme } from '../lib/theme';
 import { api } from '../lib/api';
@@ -18,26 +18,25 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
   const [sourceFilter, setSourceFilter] = useState('all');
   const [removing, setRemoving] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadPackages();
-  }, []);
-
-  const loadPackages = async () => {
-    setLoading(true);
+  const loadPackages = useCallback(async () => {
     try {
       const data = await api.listInstalled();
       setPackages(data.results);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load installed packages');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load installed packages');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => { void Promise.resolve().then(loadPackages); }, [loadPackages]);
 
   const handleRemove = async (name: string) => {
     setRemoving(name);
     try {
       await api.removePackage(name);
+      setLoading(true);
+      setError('');
       await loadPackages();
     } catch {
       // silently fail

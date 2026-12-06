@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from database.db import db
+from container_mode import CONTAINER_MODE
 from api.routes import packages, updates, categories
 
 
@@ -62,6 +63,7 @@ app.include_router(categories.router)
 async def health():
     """Detailed health check."""
     return {
+        "mode": "container" if CONTAINER_MODE else "native",
         "status": "healthy",
         "database": "connected",
         "version": "1.0.0",
