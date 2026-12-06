@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from api.routes.native import require_native
 from services import package_service, aur_service
 from scanner.security import scan_pkgbuild
-from utils.sanitize import sanitize_package_name, sanitize_search_query
+from utils.sanitize import sanitize_package_name
 
 router = APIRouter(prefix="/api/packages", tags=["packages"])
 
@@ -19,9 +19,9 @@ async def search_packages(
 ):
     """Search packages across pacman and AUR."""
     try:
-        query = sanitize_search_query(q)
-        results = await package_service.search_packages(query, source)
-        return {"results": results, "count": len(results), "query": query, "source": source}
+        # The service validates the raw query once; invalid input raises ValueError -> 400.
+        results = await package_service.search_packages(q, source)
+        return {"results": results, "count": len(results), "query": q, "source": source}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

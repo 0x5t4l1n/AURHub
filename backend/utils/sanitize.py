@@ -46,18 +46,23 @@ def sanitize_search_query(query: str) -> str:
         raise ValueError("Search query cannot be empty")
 
     query = query.strip()
+    if not query:
+        raise ValueError("Search query cannot be empty")
 
     if len(query) > MAX_SEARCH_QUERY_LENGTH:
         raise ValueError(f"Search query too long (max {MAX_SEARCH_QUERY_LENGTH} chars)")
 
-    # Remove any shell metacharacters
+    # Reject shell metacharacters instead of silently removing them.
     dangerous_chars = set(';&|`$(){}[]!#~\\<>"\'\n\r\t')
-    sanitized = ''.join(c for c in query if c not in dangerous_chars)
+    invalid = sorted({c for c in query if c in dangerous_chars}, key=repr)
+    if invalid:
+        shown = " ".join(repr(c) for c in invalid)
+        raise ValueError(
+            f"Search query contains invalid characters: {shown}. "
+            "Remove them and search again."
+        )
 
-    if not sanitized:
-        raise ValueError("Search query contains only invalid characters")
-
-    return sanitized
+    return query
 
 
 def validate_source_filter(source: str) -> str:
