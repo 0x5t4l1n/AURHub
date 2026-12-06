@@ -68,6 +68,9 @@ CRITICAL_PATTERNS = [
     (r'/dev/tcp/', "Direct TCP socket access"),
     (r'nc\s+-[el]', "Netcat listener (possible backdoor)"),
     (r'mkfifo.*\|.*sh', "Named pipe shell redirect (possible backdoor)"),
+    (r'\b(ba)?sh\s+<\(\s*(curl|wget)\b', "Remote code execution via process substitution"),
+    (r'\bsource\s+<\(\s*(curl|wget)\b', "Remote code execution via process substitution"),
+    (r'\b(ba)?sh\s+-c\s+["\']?\$\(\s*(curl|wget)\b', "Remote code execution via command substitution"),
 ]
 
 WARNING_PATTERNS = [
@@ -109,9 +112,32 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
         result.risk_score = 20
         return result
 
-    lines = content.split("\n")
+    # Join backslash-continued physical lines into logical lines so that
+    # patterns spanning a continuation (e.g. "curl ... \" + "| sh") match.
+    # Each logical line keeps the line number where it starts. A comment line
+    # is never continued: a trailing backslash inside a comment does not
+    # continue in shell, so it must not swallow the following command.
+    logical_lines = []
+    buf = None
+    start = 0
+    for i, line in enumerate(content.split("\n"), 1):
+        if buf is None:
+            start, buf = i, line
+            if line.strip().startswith("#"):
+                logical_lines.append((start, buf))
+                buf = None
+                continue
+        else:
+            buf += " " + line.strip()
+        if buf.rstrip().endswith("\\"):
+            buf = buf.rstrip()[:-1]
+            continue
+        logical_lines.append((start, buf))
+        buf = None
+    if buf is not None:
+        logical_lines.append((start, buf))
 
-    for i, line in enumerate(lines, 1):
+    for i, line in logical_lines:
         stripped = line.strip()
         # Skip comments
         if stripped.startswith("#"):
