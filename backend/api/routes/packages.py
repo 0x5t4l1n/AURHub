@@ -3,7 +3,8 @@ Package API routes for ArchStore.
 Handles search, info, install, and remove endpoints.
 """
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from api.routes.native import require_native
 from services import package_service, aur_service
 from scanner.security import scan_pkgbuild
 from utils.sanitize import sanitize_package_name, sanitize_search_query
@@ -27,7 +28,7 @@ async def search_packages(
         raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
 
 
-@router.get("/installed")
+@router.get("/installed", dependencies=[Depends(require_native)])
 async def list_installed():
     """List all installed packages."""
     try:
@@ -75,7 +76,7 @@ async def scan_package(name: str):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/{name}/install")
+@router.post("/{name}/install", dependencies=[Depends(require_native)])
 async def install_package(name: str):
     """Install a package."""
     try:
@@ -92,7 +93,7 @@ async def install_package(name: str):
         raise HTTPException(status_code=500, detail=f"Install failed: {str(e)}")
 
 
-@router.post("/{name}/remove")
+@router.post("/{name}/remove", dependencies=[Depends(require_native)])
 async def remove_package(name: str):
     """Remove an installed package."""
     try:

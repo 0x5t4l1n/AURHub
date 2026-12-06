@@ -12,6 +12,7 @@ import { useTheme } from '../lib/theme';
 import type { Page } from '../types';
 
 interface SidebarProps {
+  nativeManagement: boolean;
   activePage: Page;
   onNavigate: (page: Page) => void;
 }
@@ -25,9 +26,13 @@ const navItems: { id: Page; label: string; icon: typeof Home }[] = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
+export default function Sidebar({ nativeManagement, activePage, onNavigate }: SidebarProps) {
   const { theme, toggle } = useTheme();
   const isDark = theme === 'dark';
+
+  const visibleItems = nativeManagement
+    ? navItems
+    : navItems.filter(({ id }) => id !== 'installed' && id !== 'updates');
 
   return (
     <aside
@@ -49,7 +54,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
 
       {/* Navigation */}
       <nav className="flex-1 py-1">
-        {navItems.map(({ id, label, icon: Icon }) => {
+        {visibleItems.map(({ id, label, icon: Icon }) => {
           const active = activePage === id;
           return (
             <button

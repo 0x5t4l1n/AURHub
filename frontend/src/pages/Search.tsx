@@ -27,12 +27,12 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
     setSearched(true);
     try {
       const data = await api.searchPackages(query.trim(), source);
-      let sorted = [...data.results];
+      const sorted = [...data.results];
       if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
       else if (sort === 'repo') sorted.sort((a, b) => a.repository.localeCompare(b.repository));
       setResults(sorted);
-    } catch (err: any) {
-      setError(err.message || 'Search failed');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Search failed');
       setResults([]);
     } finally {
       setLoading(false);

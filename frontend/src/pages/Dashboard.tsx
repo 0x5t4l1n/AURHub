@@ -12,11 +12,12 @@ import { api } from '../lib/api';
 import type { Page, UpdatePackage } from '../types';
 
 interface DashboardProps {
+  nativeManagement: boolean;
   onNavigate: (page: Page) => void;
   onSelectPackage: (name: string) => void;
 }
 
-export default function Dashboard({ onNavigate, onSelectPackage }: DashboardProps) {
+export default function Dashboard({ nativeManagement, onNavigate, onSelectPackage }: DashboardProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [updates, setUpdates] = useState<UpdatePackage[]>([]);
@@ -24,11 +25,12 @@ export default function Dashboard({ onNavigate, onSelectPackage }: DashboardProp
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!nativeManagement) return;
     api.checkUpdates()
       .then(data => setUpdates(data.results))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [nativeManagement]);
 
   const panelClass = `border rounded-sm ${
     isDark ? 'bg-dark-panel border-dark-border' : 'bg-light-panel border-light-border'
@@ -105,108 +107,110 @@ export default function Dashboard({ onNavigate, onSelectPackage }: DashboardProp
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        {/* Updates available */}
-        <div className={panelClass}>
-          <div className={`px-3 py-2 border-b flex items-center justify-between ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-            <h2 className={sectionTitle} style={{ marginBottom: 0 }}>
-              <ArrowDownToLine size={16} className="inline mr-1.5 text-arch-blue" />
-              Updates Available
-            </h2>
-            <button
-              onClick={() => onNavigate('updates')}
-              className={`text-xs ${secondaryText} hover:text-arch-blue flex items-center gap-0.5`}
-            >
-              View All <ChevronRight size={12} />
-            </button>
+      {nativeManagement && (
+        <div className="grid grid-cols-2 gap-4">
+          {/* Updates available */}
+          <div className={panelClass}>
+            <div className={`px-3 py-2 border-b flex items-center justify-between ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
+              <h2 className={sectionTitle} style={{ marginBottom: 0 }}>
+                <ArrowDownToLine size={16} className="inline mr-1.5 text-arch-blue" />
+                Updates Available
+              </h2>
+              <button
+                onClick={() => onNavigate('updates')}
+                className={`text-xs ${secondaryText} hover:text-arch-blue flex items-center gap-0.5`}
+              >
+                View All <ChevronRight size={12} />
+              </button>
+            </div>
+            <div className="p-3">
+              {loading ? (
+                <p className={`text-sm ${secondaryText}`}>Checking for updates...</p>
+              ) : updates.length === 0 ? (
+                <p className={`text-sm ${secondaryText}`}>System is up to date.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className={`text-left text-xs ${secondaryText}`}>
+                      <th className="pb-1 font-medium">Package</th>
+                      <th className="pb-1 font-medium">Current</th>
+                      <th className="pb-1 font-medium">New</th>
+                      <th className="pb-1 font-medium">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {updates.slice(0, 5).map(u => (
+                      <tr key={u.name} className={`border-t ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
+                        <td className="py-1 text-arch-blue cursor-pointer hover:underline" onClick={() => onSelectPackage(u.name)}>
+                          {u.name}
+                        </td>
+                        <td className={`py-1 ${secondaryText}`}>{u.current_version}</td>
+                        <td className="py-1">{u.new_version}</td>
+                        <td className="py-1">
+                          <span className={`text-xs px-1.5 py-0.5 rounded-sm ${
+                            u.source === 'aur'
+                              ? 'bg-arch-blue-light text-arch-blue'
+                              : isDark ? 'bg-dark-active text-dark-text-secondary' : 'bg-light-active text-light-text-secondary'
+                          }`}>
+                            {u.source}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {updates.length > 5 && (
+                <p className={`text-xs mt-2 ${secondaryText}`}>
+                  and {updates.length - 5} more...
+                </p>
+              )}
+            </div>
           </div>
-          <div className="p-3">
-            {loading ? (
-              <p className={`text-sm ${secondaryText}`}>Checking for updates...</p>
-            ) : updates.length === 0 ? (
-              <p className={`text-sm ${secondaryText}`}>System is up to date.</p>
-            ) : (
+
+          {/* Recent activity */}
+          <div className={panelClass}>
+            <div className={`px-3 py-2 border-b ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
+              <h2 className={sectionTitle} style={{ marginBottom: 0 }}>
+                <Clock size={16} className="inline mr-1.5 text-arch-blue" />
+                Recent Activity
+              </h2>
+            </div>
+            <div className="p-3">
               <table className="w-full text-sm">
                 <thead>
                   <tr className={`text-left text-xs ${secondaryText}`}>
+                    <th className="pb-1 font-medium">Action</th>
                     <th className="pb-1 font-medium">Package</th>
-                    <th className="pb-1 font-medium">Current</th>
-                    <th className="pb-1 font-medium">New</th>
-                    <th className="pb-1 font-medium">Source</th>
+                    <th className="pb-1 font-medium">Time</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {updates.slice(0, 5).map(u => (
-                    <tr key={u.name} className={`border-t ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-                      <td className="py-1 text-arch-blue cursor-pointer hover:underline" onClick={() => onSelectPackage(u.name)}>
-                        {u.name}
-                      </td>
-                      <td className={`py-1 ${secondaryText}`}>{u.current_version}</td>
-                      <td className="py-1">{u.new_version}</td>
+                  {recentActivity.map((a, i) => (
+                    <tr key={i} className={`border-t ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
                       <td className="py-1">
                         <span className={`text-xs px-1.5 py-0.5 rounded-sm ${
-                          u.source === 'aur'
-                            ? 'bg-arch-blue-light text-arch-blue'
-                            : isDark ? 'bg-dark-active text-dark-text-secondary' : 'bg-light-active text-light-text-secondary'
+                          a.action === 'Installed'
+                            ? 'bg-green-900/30 text-green-400'
+                            : a.action === 'Updated'
+                              ? 'bg-arch-blue-light text-arch-blue'
+                              : 'bg-red-900/30 text-red-400'
                         }`}>
-                          {u.source}
+                          {a.action}
                         </span>
                       </td>
+                      <td className="py-1 text-arch-blue cursor-pointer hover:underline" onClick={() => onSelectPackage(a.pkg)}>
+                        {a.pkg}
+                      </td>
+                      <td className={`py-1 ${secondaryText}`}>{a.time}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            )}
-            {updates.length > 5 && (
-              <p className={`text-xs mt-2 ${secondaryText}`}>
-                and {updates.length - 5} more...
-              </p>
-            )}
+            </div>
           </div>
         </div>
-
-        {/* Recent activity */}
-        <div className={panelClass}>
-          <div className={`px-3 py-2 border-b ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-            <h2 className={sectionTitle} style={{ marginBottom: 0 }}>
-              <Clock size={16} className="inline mr-1.5 text-arch-blue" />
-              Recent Activity
-            </h2>
-          </div>
-          <div className="p-3">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className={`text-left text-xs ${secondaryText}`}>
-                  <th className="pb-1 font-medium">Action</th>
-                  <th className="pb-1 font-medium">Package</th>
-                  <th className="pb-1 font-medium">Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentActivity.map((a, i) => (
-                  <tr key={i} className={`border-t ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-                    <td className="py-1">
-                      <span className={`text-xs px-1.5 py-0.5 rounded-sm ${
-                        a.action === 'Installed'
-                          ? 'bg-green-900/30 text-green-400'
-                          : a.action === 'Updated'
-                            ? 'bg-arch-blue-light text-arch-blue'
-                            : 'bg-red-900/30 text-red-400'
-                      }`}>
-                        {a.action}
-                      </span>
-                    </td>
-                    <td className="py-1 text-arch-blue cursor-pointer hover:underline" onClick={() => onSelectPackage(a.pkg)}>
-                      {a.pkg}
-                    </td>
-                    <td className={`py-1 ${secondaryText}`}>{a.time}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Popular packages */}
       <div className={panelClass}>

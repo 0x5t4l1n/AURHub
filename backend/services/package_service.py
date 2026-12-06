@@ -4,8 +4,10 @@ Merges pacman and AUR results, handles deduplication and ranking.
 """
 
 import asyncio
+import httpx
 from typing import Optional
-from services import pacman_service, aur_service
+from services import arch_catalog, pacman_service, aur_service
+from container_mode import CONTAINER_MODE
 from database.db import db
 from utils.sanitize import sanitize_search_query, sanitize_package_name, validate_source_filter
 
@@ -76,27 +78,32 @@ async def search_packages(query: str, source: str = "all") -> list[dict]:
     if cached:
         return cached
 
+    official_failed = False
     results = []
+
+    official = arch_catalog if CONTAINER_MODE else pacman_service
 
     # Run both searches concurrently
     if source == "all":
         pacman_results, aur_results = await asyncio.gather(
-            pacman_service.search_packages(query),
+            official.search_packages(query),
             aur_service.search_packages(query),
             return_exceptions=True,
         )
         if isinstance(pacman_results, Exception):
+            official_failed = True
             pacman_results = []
         if isinstance(aur_results, Exception):
             aur_results = []
         results = _merge_results(pacman_results, aur_results)
     elif source == "pacman":
-        results = await pacman_service.search_packages(query)
+        results = await official.search_packages(query)
     elif source == "aur":
         results = await aur_service.search_packages(query)
 
-    # Cache results
-    await db.set_cached_search(query, source, results)
+    # Avoid caching partial results after an upstream failure.
+    if source != "all" or not official_failed:
+        await db.set_cached_search(query, source, results)
 
     return results
 
@@ -110,12 +117,19 @@ async def get_package_info(name: str) -> Optional[dict]:
     if cached:
         return cached
 
-    # Try pacman first
-    info = await pacman_service.get_package_info(name)
+    if CONTAINER_MODE:
+        try:
+            info = await arch_catalog.get_package_info(name)
+        except httpx.HTTPError:
+            info = await aur_service.get_package_info(name)
+            if not info:
+                raise
+    else:
+        info = await pacman_service.get_package_info(name)
     if not info:
         # Try AUR
         info = await aur_service.get_package_info(name)
-    if not info:
+    if not info and not CONTAINER_MODE:
         # Check if installed locally
         info = await pacman_service.get_installed_info(name)
 

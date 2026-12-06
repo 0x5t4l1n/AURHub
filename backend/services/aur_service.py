@@ -6,6 +6,7 @@ and yay for installations.
 
 import asyncio
 import httpx
+from container_mode import CONTAINER_MODE
 from typing import Optional
 from utils.sanitize import sanitize_package_name, sanitize_search_query
 
@@ -84,8 +85,9 @@ async def get_package_info(name: str) -> Optional[dict]:
             pkg = _normalize_aur_package(results[0])
 
             # Check if installed
-            _, _, code = await _run_command(["pacman", "-Q", name], timeout=5)
-            pkg["installed"] = code == 0
+            if not CONTAINER_MODE:
+                _, _, code = await _run_command(["pacman", "-Q", name], timeout=5)
+                pkg["installed"] = code == 0
 
             return pkg
 
@@ -134,11 +136,16 @@ async def get_pkgbuild(name: str) -> Optional[str]:
 
     async with httpx.AsyncClient(timeout=15) as client:
         try:
-            url = f"https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h={name}"
-            response = await client.get(url)
-            if response.status_code == 200:
-                return response.text
-            return None
+            url = "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD"
+            async with client.stream("GET", url, params={"h": name}) as response:
+                if response.status_code != 200:
+                    return None
+                content = bytearray()
+                async for chunk in response.aiter_bytes(chunk_size=16384):
+                    content.extend(chunk)
+                    if len(content) > 1024 * 1024:
+                        return None
+                return content.decode("utf-8", errors="replace")
         except httpx.HTTPError:
             return None
 

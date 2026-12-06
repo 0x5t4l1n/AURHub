@@ -9,9 +9,13 @@ import time
 import json
 from typing import Optional
 
+from container_mode import CONTAINER_MODE
+
 # Determine writable database path based on install directory type
 is_system_install = os.path.dirname(os.path.dirname(__file__)).startswith("/usr")
-if is_system_install:
+if CONTAINER_MODE:
+    DB_PATH = os.path.join(os.environ.get("ARCHSTORE_DATA_DIR", "/data"), "archstore.db")
+elif is_system_install:
     xdg_data_home = os.environ.get("XDG_DATA_HOME")
     if xdg_data_home:
         data_dir = os.path.join(xdg_data_home, "archstore")

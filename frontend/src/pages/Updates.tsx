@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowDownToLine, Shield, CheckCircle } from 'lucide-react';
 import { useTheme } from '../lib/theme';
 import { api } from '../lib/api';
@@ -18,32 +18,30 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    loadUpdates();
-  }, []);
-
-  const loadUpdates = async () => {
-    setLoading(true);
-    setError('');
+  const loadUpdates = useCallback(async () => {
     try {
       const data = await api.checkUpdates();
       setUpdates(data.results);
       setSelected(new Set(data.results.map(u => u.name)));
       onUpdatesLoaded(data.count);
-    } catch (err: any) {
-      setError(err.message || 'Failed to check updates');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to check updates');
     } finally {
       setLoading(false);
     }
-  };
+  }, [onUpdatesLoaded]);
+
+  useEffect(() => { void Promise.resolve().then(loadUpdates); }, [loadUpdates]);
 
   const handleApply = async () => {
     setApplying(true);
     try {
       await api.applyUpdates();
+      setLoading(true);
+      setError('');
       await loadUpdates();
-    } catch (err: any) {
-      setError(err.message || 'Update failed');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Update failed');
     } finally {
       setApplying(false);
     }

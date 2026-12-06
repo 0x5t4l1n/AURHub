@@ -3,13 +3,14 @@ Updates API routes for ArchStore.
 Handles update checking and applying updates.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from api.routes.native import require_native
 from services import package_service
 
 router = APIRouter(prefix="/api/updates", tags=["updates"])
 
 
-@router.get("/check")
+@router.get("/check", dependencies=[Depends(require_native)])
 async def check_updates():
     """Check for available package updates (pacman + AUR)."""
     try:
@@ -24,7 +25,7 @@ async def check_updates():
         raise HTTPException(status_code=500, detail=f"Update check failed: {str(e)}")
 
 
-@router.post("/apply")
+@router.post("/apply", dependencies=[Depends(require_native)])
 async def apply_updates():
     """Apply all available updates. This is a long-running operation."""
     try:

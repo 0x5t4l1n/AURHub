@@ -15,7 +15,7 @@ export default function SettingsPage() {
 
   const handleClearCache = async () => {
     setClearing(true);
-    try { await api.clearCache(); } catch {} finally { setClearing(false); }
+    try { await api.clearCache(); } catch { /* Cache clearing can be retried. */ } finally { setClearing(false); }
   };
 
   const panel = `border rounded-sm ${isDark ? 'bg-dark-panel border-dark-border' : 'bg-light-panel border-light-border'}`;

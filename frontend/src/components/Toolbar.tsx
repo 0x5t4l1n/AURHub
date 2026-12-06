@@ -3,12 +3,13 @@ import { useTheme } from '../lib/theme';
 import type { Page } from '../types';
 
 interface ToolbarProps {
+  nativeManagement: boolean;
   onNavigate: (page: Page) => void;
   onSync: () => void;
   updatesCount: number;
 }
 
-export default function Toolbar({ onNavigate, onSync, updatesCount }: ToolbarProps) {
+export default function Toolbar({ nativeManagement, onNavigate, onSync, updatesCount }: ToolbarProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -35,7 +36,7 @@ export default function Toolbar({ onNavigate, onSync, updatesCount }: ToolbarPro
       <div className={`w-px h-5 ${isDark ? 'bg-dark-border' : 'bg-light-border'}`} />
 
       {/* Quick actions */}
-      <button onClick={() => onNavigate('updates')} className={btnClass}>
+      {nativeManagement && <button onClick={() => onNavigate('updates')} className={btnClass}>
         <Download size={13} />
         Updates
         {updatesCount > 0 && (
@@ -43,7 +44,7 @@ export default function Toolbar({ onNavigate, onSync, updatesCount }: ToolbarPro
             {updatesCount}
           </span>
         )}
-      </button>
+      </button>}
 
       <button onClick={onSync} className={btnClass}>
         <RefreshCw size={13} />
