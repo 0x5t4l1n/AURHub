@@ -97,6 +97,8 @@ if os.path.exists(STATIC_DIR):
 
     @app.get("/{fallback_path:path}")
     async def serve_frontend(fallback_path: str):
+        if fallback_path == "api" or fallback_path.startswith("api/"):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
         # Serve favicon or other root files directly if they exist
         if fallback_path:
             safe_path = resolve_static_path(fallback_path)
