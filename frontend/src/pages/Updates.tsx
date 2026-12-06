@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDownToLine, Shield, CheckCircle } from 'lucide-react';
 import { useTheme } from '../lib/theme';
-import { api } from '../lib/api';
+import { api, useWriteBusy } from '../lib/api';
 import type { UpdatePackage } from '../types';
 
 interface UpdatesProps {
@@ -10,6 +10,7 @@ interface UpdatesProps {
 }
 
 export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesProps) {
+  const writeBusy = useWriteBusy();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [updates, setUpdates] = useState<UpdatePackage[]>([]);
@@ -172,7 +173,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
           </button>
           <button
             onClick={handleApply}
-            disabled={applying || selected.size === 0 || updates.length === 0}
+            disabled={applying || writeBusy || selected.size === 0 || updates.length === 0}
             className="px-4 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1.5"
           >
             <ArrowDownToLine size={14} />

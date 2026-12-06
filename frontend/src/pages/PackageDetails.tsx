@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Download, Trash2, ExternalLink, Shield } from 'lucide-react';
 import { useTheme } from '../lib/theme';
-import { api } from '../lib/api';
+import { api, useWriteBusy } from '../lib/api';
 import type { Package, ScanResult } from '../types';
 
 interface PackageDetailsProps {
@@ -12,6 +12,7 @@ interface PackageDetailsProps {
 
 export default function PackageDetails({ packageName, onBack, nativeManagement }: PackageDetailsProps) {
   const { theme } = useTheme();
+  const writeBusy = useWriteBusy();
   const isDark = theme === 'dark';
   const [pkg, setPkg] = useState<Package | null>(null);
   const [scan, setScan] = useState<ScanResult | null>(null);
@@ -110,12 +111,12 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
         {nativeManagement && (
           <div className="flex gap-2">
             {pkg.installed ? (
-              <button onClick={handleRemove} disabled={actionLoading}
+              <button onClick={handleRemove} disabled={actionLoading || writeBusy}
                 className="px-3 py-1.5 text-sm border border-red-700 text-red-400 rounded-sm hover:bg-red-900/20 disabled:opacity-50 flex items-center gap-1.5">
                 <Trash2 size={14} /> {actionLoading ? 'Removing...' : 'Remove'}
               </button>
             ) : (
-              <button onClick={handleInstall} disabled={actionLoading}
+              <button onClick={handleInstall} disabled={actionLoading || writeBusy}
                 className="px-3 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1.5">
                 <Download size={14} /> {actionLoading ? 'Installing...' : 'Install'}
               </button>
