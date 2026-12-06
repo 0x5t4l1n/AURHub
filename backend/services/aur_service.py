@@ -136,8 +136,17 @@ async def get_pkgbuild(name: str) -> Optional[str]:
 
     async with httpx.AsyncClient(timeout=15) as client:
         try:
+            # The cgit branch is the PackageBase, which differs from the name
+            # for split packages (e.g. foo-bin is built from base foo).
+            info = await client.get(f"{AUR_RPC_BASE}/info", params={"arg[]": name})
+            info.raise_for_status()
+            results = info.json().get("results", [])
+            if not results:
+                return None
+            branch = results[0].get("PackageBase") or name
+
             url = "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD"
-            async with client.stream("GET", url, params={"h": name}) as response:
+            async with client.stream("GET", url, params={"h": branch}) as response:
                 if response.status_code != 200:
                     return None
                 content = bytearray()
@@ -146,7 +155,8 @@ async def get_pkgbuild(name: str) -> Optional[str]:
                     if len(content) > 1024 * 1024:
                         return None
                 return content.decode("utf-8", errors="replace")
-        except httpx.HTTPError:
+        except (httpx.HTTPError, ValueError):
+            # ValueError covers JSON decode errors from the RPC info response.
             return None
 
 
