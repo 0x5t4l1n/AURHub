@@ -19,6 +19,7 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
   const [removing, setRemoving] = useState<string | null>(null);
 
   const loadPackages = useCallback(async () => {
+    setError('');
     try {
       const data = await api.listInstalled();
       setPackages(data.results);
