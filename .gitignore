@@ -34,3 +34,10 @@ coverage.xml
 *.njsproj
 *.sln
 *.swp
+
+# Local Vite and makepkg artifacts
+/frontend/.vite/
+/packaging/AURHub/
+/packaging/pkg/
+/packaging/src/
+/packaging/*.pkg.tar.*
