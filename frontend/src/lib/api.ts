@@ -28,7 +28,15 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+export interface AURSettings {
+  helper: 'auto' | 'yay' | 'paru';
+  check_aur: boolean;
+}
+
 export const api = {
+  loadAURSettings: () => request<AURSettings>('/settings/aur'),
+  saveAURSettings: (settings: AURSettings) =>
+    request<AURSettings>('/settings/aur', { method: 'PUT', body: JSON.stringify(settings) }),
   // Packages
   searchPackages: (query: string, source = 'all') =>
     request<SearchResult>(`/packages/search?q=${encodeURIComponent(query)}&source=${source}`),

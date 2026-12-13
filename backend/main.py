@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from database.db import db
 from container_mode import CONTAINER_MODE
-from api.routes import packages, updates, categories
+from api.routes import packages, updates, categories, settings
 from api.routes.native import require_native
 from api.request_guard import DEV_ORIGINS, LOCAL_HOSTS, require_local_origin, require_write_access
 
@@ -61,6 +61,7 @@ if not CONTAINER_MODE:
 app.include_router(packages.router)
 app.include_router(updates.router)
 app.include_router(categories.router)
+app.include_router(settings.router)
 
 
 @app.get("/api/health")

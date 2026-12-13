@@ -7,6 +7,7 @@ and yay for installations.
 import asyncio
 import httpx
 from container_mode import CONTAINER_MODE
+from services.helper_settings import load_settings, resolve_helper
 from typing import Optional
 from utils.sanitize import sanitize_package_name, sanitize_search_query
 
@@ -98,8 +99,11 @@ async def get_package_info(name: str) -> Optional[dict]:
 async def install_package(name: str) -> dict:
     """Install an AUR package using yay."""
     name = sanitize_package_name(name)
+    helper = resolve_helper(await load_settings())
+    if helper is None:
+        return {"success": False, "message": "Install yay or paru to build an AUR package.", "package": name}
     stdout, stderr, code = await _run_command(
-        ["yay", "-S", "--noconfirm", name], timeout=600
+        [helper, "-S", "--noconfirm", "--", name], timeout=600
     )
     return {
         "success": code == 0,
@@ -110,8 +114,12 @@ async def install_package(name: str) -> dict:
 
 async def check_updates() -> list[dict]:
     """Check for AUR package updates."""
+    settings = await load_settings()
+    helper = resolve_helper(settings) if settings.check_aur else None
+    if helper is None:
+        return []
     stdout, _, code = await _run_command(
-        ["yay", "-Qua"], timeout=30
+        [helper, "-Qua"], timeout=30
     )
     if code != 0:
         return []
