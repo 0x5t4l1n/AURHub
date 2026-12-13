@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from api.routes.native import require_native
 from api.request_guard import guard_package_writes
 from services import package_service
+from services.helper_settings import load_settings, resolve_helper
 
 router = APIRouter(dependencies=[Depends(guard_package_writes)], prefix="/api/updates", tags=["updates"])
 
@@ -42,9 +43,11 @@ async def apply_updates():
             stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
             return stdout.decode(), stderr.decode(), proc.returncode
 
-        # Run system update via yay (handles both pacman and AUR)
+        settings = await load_settings()
+        helper = resolve_helper(settings) if settings.check_aur else None
+        command = [helper] if helper else ["pkexec", "pacman"]
         stdout, stderr, code = await _run_command(
-            ["yay", "-Syu", "--noconfirm"], timeout=600
+            [*command, "-Syu", "--noconfirm"], timeout=600
         )
 
         return {

@@ -1,17 +1,45 @@
 import { useEffect, useState } from 'react';
 import { useTheme } from '../lib/theme';
-import { api } from '../lib/api';
+import { api, type AURSettings } from '../lib/api';
 
 export default function SettingsPage() {
   const { theme, toggle } = useTheme();
   const isDark = theme === 'dark';
   const [health, setHealth] = useState<{ status: string; database: string; version: string; mode: 'native' | 'container' } | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
+  const [aurSettings, setAurSettings] = useState<AURSettings | null>(null);
+  const [aurStatus, setAurStatus] = useState('Loading AUR settings…');
+  const [savingAur, setSavingAur] = useState(false);
   const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth(null)).finally(() => setHealthLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (health?.mode !== 'native') return;
+    let current = true;
+    api.loadAURSettings()
+      .then(settings => {
+        if (!current) return;
+        setAurSettings(settings);
+        setAurStatus('');
+      })
+      .catch(() => { if (current) setAurStatus('Could not load AUR settings.'); });
+    return () => { current = false; };
+  }, [health?.mode]);
+
+  const saveAur = async (settings: AURSettings) => {
+    setSavingAur(true);
+    try {
+      setAurSettings(await api.saveAURSettings(settings));
+      setAurStatus('AUR settings saved.');
+    } catch (err) {
+      setAurStatus(err instanceof Error ? err.message : 'Could not save AUR settings.');
+    } finally {
+      setSavingAur(false);
+    }
+  };
 
   const handleClearCache = async () => {
     setClearing(true);
@@ -29,11 +57,30 @@ export default function SettingsPage() {
     <div className="p-4 space-y-4 overflow-y-auto h-full">
       <h1 className={`text-3xl font-semibold ${isDark ? 'text-dark-text' : 'text-light-text'}`}>Settings</h1>
 
-      <div className={panel}><div className={hdr}>AUR Helper</div>
-        <div className={row}><div><div className="text-sm">AUR Helper</div><div className={`text-xs mt-0.5 ${sec}`}>Helper used for AUR packages</div></div>
-          <select defaultValue="yay" className={sel}><option value="yay">yay</option><option value="paru">paru</option><option value="trizen">trizen</option></select></div>
-        <div className={row}><div><div className="text-sm">Check AUR updates</div></div><input type="checkbox" defaultChecked className="accent-arch-blue" /></div>
-      </div>
+      {health?.mode === 'native' && (
+        <section className={panel}>
+          <h2 className={hdr}>AUR Helper</h2>
+          {aurSettings && (
+            <>
+              <label className={row}>
+                <span className="text-sm">Helper used for AUR packages</span>
+                <select value={aurSettings.helper} disabled={savingAur} className={sel}
+                  onChange={event => { void saveAur({ ...aurSettings, helper: event.target.value as AURSettings['helper'] }); }}>
+                  <option value="auto">Detect automatically</option>
+                  <option value="yay">yay</option>
+                  <option value="paru">paru</option>
+                </select>
+              </label>
+              <label className={row}>
+                <span className="text-sm">Include AUR packages in system update checks and upgrades</span>
+                <input type="checkbox" checked={aurSettings.check_aur} disabled={savingAur}
+                  onChange={event => { void saveAur({ ...aurSettings, check_aur: event.target.checked }); }} />
+              </label>
+            </>
+          )}
+          {aurStatus && <p role="status" className="p-3 text-sm">{aurStatus}</p>}
+        </section>
+      )}
 
       <div className={panel}><div className={hdr}>Backend Status</div>
         <div className={row}><div className="text-sm">API Status</div>
