@@ -40,7 +40,7 @@ async def apply_updates():
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+            stdout, stderr = await asyncio.wait_for(read_output(proc, cmd), timeout=None if streams_output(cmd) else timeout)
             return stdout.decode(), stderr.decode(), proc.returncode
 
         settings = await load_settings()

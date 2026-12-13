@@ -8,6 +8,8 @@ import type {
   ScanResult,
 } from '../types';
 
+import { publishOperation, type OperationAction, type OperationJob } from './operationProgress';
+
 const BASE = '/api';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -47,11 +49,9 @@ export const api = {
   listInstalled: () =>
     request<InstalledResult>('/packages/installed'),
 
-  installPackage: (name: string) =>
-    request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/install`, { method: 'POST' }),
+  installPackage: (name: string) => runOperation('install', name),
 
-  removePackage: (name: string) =>
-    request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/remove`, { method: 'POST' }),
+  removePackage: (name: string) => runOperation('remove', name),
 
   scanPackage: (name: string) =>
     request<ScanResult>(`/packages/${encodeURIComponent(name)}/scan`),
@@ -60,8 +60,7 @@ export const api = {
   checkUpdates: () =>
     request<UpdatesResult>('/updates/check'),
 
-  applyUpdates: () =>
-    request<{ success: boolean; message: string }>('/updates/apply', { method: 'POST' }),
+  applyUpdates: () => runOperation('upgrade'),
 
   // Categories
   listCategories: () =>

@@ -4,6 +4,7 @@ import { api } from './lib/api';
 import Sidebar from './components/Sidebar';
 import Toolbar from './components/Toolbar';
 import StatusBar from './components/StatusBar';
+import OperationProgress from './components/OperationProgress';
 import Dashboard from './pages/Dashboard';
 import SearchPage from './pages/Search';
 import Installed from './pages/Installed';
@@ -95,6 +96,7 @@ export default function App() {
           </main>
         </div>
       </div>
+      <OperationProgress />
       <StatusBar
         mode={mode}
         backendStatus={backendStatus}

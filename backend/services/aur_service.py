@@ -24,7 +24,7 @@ async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int
             stderr=asyncio.subprocess.PIPE,
         )
         stdout, stderr = await asyncio.wait_for(
-            proc.communicate(), timeout=timeout
+            read_output(proc, cmd), timeout=None if streams_output(cmd) else timeout
         )
         return (
             stdout.decode("utf-8", errors="replace"),

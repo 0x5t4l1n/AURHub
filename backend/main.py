@@ -34,6 +34,7 @@ async def lifespan(app: FastAPI):
     print("✓ ArchStore backend ready")
     yield
     # Shutdown
+    await jobs.shutdown()
     await db.close()
     print("✗ Database disconnected")
 
