@@ -20,8 +20,9 @@ async def search_packages(
     """Search packages across pacman and AUR."""
     try:
         query = sanitize_search_query(q)
-        results = await package_service.search_packages(query, source)
-        return {"results": results, "count": len(results), "query": query, "source": source}
+        warnings: list[str] = []
+        results = await package_service.search_packages(query, source, warnings=warnings)
+        return {"results": results, "count": len(results), "query": query, "source": source, "warnings": warnings}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

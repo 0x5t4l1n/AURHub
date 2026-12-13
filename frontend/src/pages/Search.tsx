@@ -17,6 +17,7 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
   const [results, setResults] = useState<Package[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [installing, setInstalling] = useState<string | null>(null);
 
@@ -25,8 +26,10 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
     setLoading(true);
     setError('');
     setSearched(true);
+    setWarnings([]);
     try {
       const data = await api.searchPackages(query.trim(), source);
+      setWarnings(data.warnings ?? []);
       const sorted = [...data.results];
       if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
       else if (sort === 'repo') sorted.sort((a, b) => a.repository.localeCompare(b.repository));
@@ -130,7 +133,9 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
         </div>
       )}
 
-      {searched && (
+      {warnings.map(warning => <p role="status" key={warning} className={secondaryText}>{warning}</p>)}
+
+      {searched && !error && (
         <div className={panelClass}>
           <div className={`px-3 py-2 border-b flex items-center justify-between ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
             <span className={`text-sm font-medium ${isDark ? 'text-dark-text' : 'text-light-text'}`}>

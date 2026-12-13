@@ -65,7 +65,7 @@ CATEGORIES = {
 }
 
 
-async def search_packages(query: str, source: str = "all") -> list[dict]:
+async def search_packages(query: str, source: str = "all", *, warnings: list[str] | None = None) -> list[dict]:
     """
     Search packages from pacman, AUR, or both.
     Results are deduplicated, merged, and ranked.
@@ -75,7 +75,7 @@ async def search_packages(query: str, source: str = "all") -> list[dict]:
 
     # Check cache first
     cached = await db.get_cached_search(query, source)
-    if cached:
+    if cached and (source == "pacman" or len(query) >= 2):
         return cached
 
     official_failed = False
@@ -94,6 +94,10 @@ async def search_packages(query: str, source: str = "all") -> list[dict]:
             official_failed = True
             pacman_results = []
         if isinstance(aur_results, Exception):
+            if isinstance(aur_results, aur_service.AURSearchRejected):
+                if warnings is not None:
+                    warnings.append(str(aur_results))
+                official_failed = True
             aur_results = []
         results = _merge_results(pacman_results, aur_results)
     elif source == "pacman":

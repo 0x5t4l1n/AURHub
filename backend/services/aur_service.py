@@ -37,9 +37,15 @@ async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int
         return "", str(e), -1
 
 
+class AURSearchRejected(ValueError):
+    """The AUR RPC did not accept the requested search term."""
+
+
 async def search_packages(query: str) -> list[dict]:
     """Search AUR packages using the RPC API."""
     query = sanitize_search_query(query)
+    if len(query) < 2:
+        raise AURSearchRejected("AUR searches require at least two characters.")
 
     async with httpx.AsyncClient(timeout=15) as client:
         try:
@@ -50,6 +56,8 @@ async def search_packages(query: str) -> list[dict]:
             response.raise_for_status()
             data = response.json()
 
+            if data.get("type") == "error":
+                raise AURSearchRejected(data.get("error") or "AUR rejected this query.")
             if data.get("type") != "search":
                 return []
 
@@ -61,7 +69,17 @@ async def search_packages(query: str) -> list[dict]:
             packages.sort(key=lambda p: p.get("popularity", 0), reverse=True)
             return packages[:100]  # Limit results
 
-        except (httpx.HTTPError, Exception):
+        except AURSearchRejected:
+            raise
+        except httpx.HTTPStatusError as exc:
+            try:
+                payload = exc.response.json()
+            except ValueError:
+                return []
+            if isinstance(payload, dict) and payload.get("type") == "error":
+                raise AURSearchRejected(payload.get("error") or "AUR rejected this query.") from exc
+            return []
+        except (httpx.RequestError, ValueError):
             return []
 
 
