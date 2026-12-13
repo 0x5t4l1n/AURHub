@@ -18,7 +18,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
   const [checkError, setCheckError] = useState('');
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState('');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const loadUpdates = useCallback(async () => {
     setCheckError('');
@@ -26,7 +25,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
     try {
       const data = await api.checkUpdates();
       setUpdates(data.results);
-      setSelected(new Set(data.results.map(u => u.name)));
       onUpdatesLoaded(data.count);
     } catch (err) {
       setCheckError(err instanceof Error ? err.message : 'Failed to check updates');
@@ -118,7 +116,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
                     ? 'border-dark-border hover:bg-dark-hover'
                     : 'border-light-border hover:bg-light-hover'
                 }`}
-                onClick={() => toggleSelect(u.name)}
               >
                 <td className="px-3 py-1.5">
                   <input
@@ -182,7 +179,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
             className="px-4 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1.5"
           >
             <ArrowDownToLine size={14} />
-            {applying ? 'Upgrading...' : `Upgrade (${selected.size})`}
+            {applying ? 'Upgrading...' : 'Upgrade System'}
           </button>
         </div>
       </div>
