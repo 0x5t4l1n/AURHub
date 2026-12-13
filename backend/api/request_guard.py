@@ -20,6 +20,12 @@ def require_local_origin(request: Request):
         raise HTTPException(status_code=403, detail="Untrusted request origin")
 
 
+def guard_package_writes(request: Request):
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        require_native()
+        require_write_access(request)
+
+
 def require_write_access(request: Request, _: None = Depends(require_native)):
     require_local_origin(request)
     content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
