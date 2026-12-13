@@ -11,9 +11,15 @@ import type {
 const BASE = '/api';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const headers = new Headers(options?.headers);
+  headers.set('Content-Type', 'application/json');
+  if (options?.method && options.method !== 'GET' && options.method !== 'HEAD') {
+    const { token } = await request<{ token: string }>('/write-token');
+    headers.set('X-AURHub-Token', token);
+  }
   const res = await fetch(`${BASE}${url}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers,
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));

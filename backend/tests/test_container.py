@@ -58,7 +58,7 @@ class ContainerTests(IsolatedAsyncioTestCase):
         self.enterContext(patch.object(httpx, "AsyncClient", side_effect=mocked_client))
         await self.enterAsyncContext(main.lifespan(main.app))
         self.client = await self.enterAsyncContext(
-            async_client(transport=httpx.ASGITransport(app=main.app), base_url="http://test")
+            async_client(transport=httpx.ASGITransport(app=main.app), base_url="http://localhost")
         )
 
     async def test_host_operations_are_forbidden(self):
@@ -69,6 +69,8 @@ class ContainerTests(IsolatedAsyncioTestCase):
             ("GET", "/api/packages/installed"),
             ("GET", "/api/updates/check"),
             ("POST", "/api/updates/apply"),
+            ("GET", "/api/write-token"),
+            ("POST", "/api/cache/clear"),
         ):
             with self.subTest(path=path):
                 self.assertEqual((await self.client.request(method, path)).status_code, 403)
