@@ -42,16 +42,16 @@ def _parse_search_results(output: str) -> list[dict]:
     i = 0
     while i < len(lines):
         line = lines[i]
-        # Match: repo/name version [installed] or repo/name version
+        # Group names may appear between the version and installed marker.
         match = re.match(
-            r'^(\S+)/(\S+)\s+(\S+)(?:\s+\[installed(?::?\s*(\S+))?\])?\s*$',
+            r'^(\S+)/(\S+)\s+(\S+)(?:\s+\([^()\n]*\))?\s*(\[installed(?::\s*[^\]\n]+)?\])?\s*$',
             line
         )
         if match:
             repo = match.group(1)
             name = match.group(2)
             version = match.group(3)
-            installed = match.group(4) is not None or "[installed" in line
+            installed = match.group(4) is not None
             description = ""
             if i + 1 < len(lines) and lines[i + 1].startswith("    "):
                 description = lines[i + 1].strip()
