@@ -7,6 +7,7 @@ and yay for installations.
 import asyncio
 import httpx
 from container_mode import CONTAINER_MODE
+from services import pacman_service
 from typing import Optional
 from utils.sanitize import sanitize_package_name, sanitize_search_query
 
@@ -59,7 +60,12 @@ async def search_packages(query: str) -> list[dict]:
 
             # Sort by popularity descending
             packages.sort(key=lambda p: p.get("popularity", 0), reverse=True)
-            return packages[:100]  # Limit results
+            packages = packages[:100]
+            if packages and not CONTAINER_MODE:
+                installed = {package["name"] for package in await pacman_service.list_installed()}
+                for package in packages:
+                    package["installed"] = package["name"] in installed
+            return packages
 
         except (httpx.HTTPError, Exception):
             return []
