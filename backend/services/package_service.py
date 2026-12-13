@@ -146,16 +146,21 @@ async def install_package(name: str) -> dict:
     # Try pacman first
     info = await pacman_service.get_package_info(name)
     if info:
-        return await pacman_service.install_package(name)
-
-    # Fall back to AUR via yay
-    return await aur_service.install_package(name)
+        result = await pacman_service.install_package(name)
+    else:
+        result = await aur_service.install_package(name)
+    if result["success"]:
+        await db.clear_cache()
+    return result
 
 
 async def remove_package(name: str) -> dict:
     """Remove an installed package."""
     name = sanitize_package_name(name)
-    return await pacman_service.remove_package(name)
+    result = await pacman_service.remove_package(name)
+    if result["success"]:
+        await db.clear_cache()
+    return result
 
 
 async def list_installed() -> list[dict]:
