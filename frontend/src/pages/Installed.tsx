@@ -34,12 +34,15 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
   const handleRemove = async (name: string) => {
     setRemoving(name);
     try {
+      const { packages } = await api.previewRemoval(name);
+      if (!packages.length) throw new Error('No removal targets were returned.');
+      if (!window.confirm(`Remove the following packages?\n\n${packages.join('\n')}`)) return;
       await api.removePackage(name);
       setLoading(true);
       setError('');
       await loadPackages();
-    } catch {
-      // silently fail
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Package removal failed');
     } finally {
       setRemoving(null);
     }

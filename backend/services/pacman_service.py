@@ -196,6 +196,17 @@ async def install_package(name: str) -> dict:
     }
 
 
+async def preview_removal(name: str) -> list[str]:
+    """Ask pacman which packages a removal would target without changing the system."""
+    name = sanitize_package_name(name)
+    stdout, stderr, code = await _run_command(
+        ["pacman", "-Rp", "--print-format", "%n %v", "--", name], timeout=15
+    )
+    if code != 0:
+        raise ValueError(stderr.strip() or "Could not prepare the package removal")
+    return stdout.splitlines()
+
+
 async def remove_package(name: str) -> dict:
     """Remove a package using pacman (requires pkexec)."""
     name = sanitize_package_name(name)

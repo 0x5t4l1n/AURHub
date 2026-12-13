@@ -37,7 +37,10 @@ export const api = {
     request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/install`, { method: 'POST' }),
 
   removePackage: (name: string) =>
-    request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/remove`, { method: 'POST' }),
+    request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+
+  previewRemoval: (name: string) =>
+    request<{ packages: string[] }>(`/packages/${encodeURIComponent(name)}?dry_run=true`, { method: 'DELETE' }),
 
   scanPackage: (name: string) =>
     request<ScanResult>(`/packages/${encodeURIComponent(name)}/scan`),
