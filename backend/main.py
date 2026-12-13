@@ -15,6 +15,7 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from app_version import __version__
 from database.db import db
 from container_mode import CONTAINER_MODE
 from api.routes import packages, updates, categories
@@ -36,7 +37,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="ArchStore API",
     description="A lightweight package store API for Arch Linux combining pacman and AUR.",
-    version="1.0.0",
+    version=__version__,
     lifespan=lifespan,
 )
 
@@ -66,7 +67,7 @@ async def health():
         "mode": "container" if CONTAINER_MODE else "native",
         "status": "healthy",
         "database": "connected",
-        "version": "1.0.0",
+        "version": __version__,
     }
 
 
@@ -114,7 +115,7 @@ else:
         """Health check fallback when static files are missing."""
         return {
             "name": "ArchStore API",
-            "version": "1.0.0",
+            "version": __version__,
             "status": "running",
             "info": "Frontend static files not found. Run dev server on port 5173."
         }
