@@ -138,16 +138,17 @@ async def get_pkgbuild(name: str) -> Optional[str]:
         try:
             url = "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD"
             async with client.stream("GET", url, params={"h": name}) as response:
-                if response.status_code != 200:
+                if response.status_code == 404:
                     return None
+                response.raise_for_status()
                 content = bytearray()
                 async for chunk in response.aiter_bytes(chunk_size=16384):
                     content.extend(chunk)
                     if len(content) > 1024 * 1024:
-                        return None
+                        raise ValueError("PKGBUILD exceeds the scan size limit")
                 return content.decode("utf-8", errors="replace")
-        except httpx.HTTPError:
-            return None
+        except httpx.HTTPError as exc:
+            raise ConnectionError("Could not fetch PKGBUILD from AUR") from exc
 
 
 def _normalize_aur_package(pkg: dict) -> dict:
