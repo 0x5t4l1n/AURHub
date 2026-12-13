@@ -95,8 +95,10 @@ async def search_packages(query: str) -> list[dict]:
     stdout, stderr, code = await _run_command(
         ["pacman", "-Ss", query], timeout=15
     )
-    if code != 0:
+    if code == 1 and not stdout.strip() and not stderr.strip():
         return []
+    if code != 0:
+        raise RuntimeError(stderr.strip() or f"pacman search exited with status {code}")
     return _parse_search_results(stdout)
 
 

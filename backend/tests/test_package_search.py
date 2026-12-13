@@ -62,6 +62,7 @@ class PackageSearchTests(unittest.IsolatedAsyncioTestCase):
         self.aur.side_effect = RuntimeError("AUR unavailable")
 
         self.assertEqual(await package_service.search_packages("git"), packages)
+        self.db.set_cached_search.assert_not_awaited()
 
     async def test_cache_hit_does_not_call_sources(self):
         """Cached results bypass both sources and avoid redundant cache writes."""
