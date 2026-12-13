@@ -39,7 +39,8 @@ export interface Category {
   name: string;
   description: string;
   icon: string;
-  count: number;
+  groups: string[];
+  keywords: string[];
 }
 
 export interface SearchResult {
@@ -82,10 +83,11 @@ export interface ScanResult {
 }
 
 export interface ScanFinding {
-  type: string;
+  category: string;
   severity: string;
   description: string;
-  line?: number;
+  line_number: number;
+  line_content: string;
 }
 
 export type ThemeMode = 'dark' | 'light';
