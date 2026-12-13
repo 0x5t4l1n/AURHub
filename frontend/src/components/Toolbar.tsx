@@ -1,4 +1,4 @@
-import { Search, Download, RefreshCw, Bell } from 'lucide-react';
+import { Search, Download, RefreshCw } from 'lucide-react';
 import { useTheme } from '../lib/theme';
 import type { Page } from '../types';
 
@@ -48,16 +48,9 @@ export default function Toolbar({ nativeManagement, onNavigate, onSync, updatesC
 
       <button onClick={onSync} className={btnClass}>
         <RefreshCw size={13} />
-        Sync
+        Refresh Status
       </button>
 
-      {/* Spacer */}
-      <div className="flex-1" />
-
-      {/* Notifications */}
-      <button className={btnClass}>
-        <Bell size={13} />
-      </button>
     </header>
   );
 }
