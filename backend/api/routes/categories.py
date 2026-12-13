@@ -3,13 +3,14 @@ Categories API routes for ArchStore.
 Handles package category browsing.
 """
 
+from api.models import CategoryList, CategoryPackages
 from fastapi import APIRouter, HTTPException
 from services import package_service
 
 router = APIRouter(prefix="/api/categories", tags=["categories"])
 
 
-@router.get("")
+@router.get("", response_model=CategoryList, response_model_exclude_unset=True)
 async def list_categories():
     """Get all available package categories."""
     try:
@@ -19,7 +20,7 @@ async def list_categories():
         raise HTTPException(status_code=500, detail=f"Failed to get categories: {str(e)}")
 
 
-@router.get("/{name}")
+@router.get("/{name}", response_model=CategoryPackages, response_model_exclude_unset=True)
 async def get_category_packages(name: str):
     """Get packages in a specific category."""
     try:
