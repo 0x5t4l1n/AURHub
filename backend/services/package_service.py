@@ -24,13 +24,13 @@ CATEGORIES = {
         "icon": "monitor",
         "description": "Core system utilities and tools",
         "groups": ["base", "sys-utils"],
-        "keywords": ["systemd", "kernel", "grub", "filesystem", "coreutils"],
+        "keywords": ["systemd", "linux", "grub", "filesystem", "coreutils"],
     },
     "Network": {
         "icon": "wifi",
         "description": "Networking tools, browsers, and servers",
         "groups": ["network"],
-        "keywords": ["firefox", "chromium", "curl", "wget", "nginx", "ssh"],
+        "keywords": ["firefox", "chromium", "curl", "wget", "nginx", "openssh"],
     },
     "Multimedia": {
         "icon": "music",
@@ -54,13 +54,13 @@ CATEGORIES = {
         "icon": "type",
         "description": "Fonts and typography",
         "groups": ["fonts"],
-        "keywords": ["ttf", "otf", "nerd-fonts", "noto"],
+        "keywords": ["ttf-dejavu", "ttf-liberation", "noto-fonts", "noto-fonts-emoji"],
     },
     "Security": {
         "icon": "shield",
         "description": "Security and privacy tools",
         "groups": [],
-        "keywords": ["firewall", "gpg", "openssl", "wireguard", "tor"],
+        "keywords": ["nftables", "gnupg", "openssl", "wireguard-tools", "tor"],
     },
 }
 
@@ -187,29 +187,32 @@ async def get_categories() -> list[dict]:
 
 
 async def get_category_packages(category: str) -> list[dict]:
-    """Get packages for a specific category using search."""
+    """Browse official groups and curated exact package names."""
     cat = CATEGORIES.get(category)
     if not cat:
         return []
 
-    # Search using category keywords
-    all_results = []
-    for keyword in cat.get("keywords", [])[:5]:
-        try:
-            results = await search_packages(keyword, "all")
-            all_results.extend(results)
-        except Exception:
-            continue
+    cached = await db.get_cached_search(category, "category")
+    if cached is not None:
+        return cached
 
-    # Deduplicate by name
-    seen = set()
-    unique = []
-    for pkg in all_results:
-        if pkg["name"] not in seen:
-            seen.add(pkg["name"])
-            unique.append(pkg)
+    group_names = []
+    if not CONTAINER_MODE:
+        groups = await asyncio.gather(*(pacman_service.get_group_packages(group) for group in cat["groups"]))
+        group_names = [package["name"] for group in groups for package in group]
 
-    return unique[:50]
+    names = list(dict.fromkeys([*cat["keywords"], *group_names]))[:50]
+    official = arch_catalog if CONTAINER_MODE else pacman_service
+    slots = asyncio.Semaphore(8)
+
+    async def fetch(name: str):
+        async with slots:
+            return await official.get_package_info(name)
+
+    results = await asyncio.gather(*(fetch(name) for name in names))
+    packages = [package for package in results if package is not None]
+    await db.set_cached_search(category, "category", packages)
+    return packages
 
 
 def _merge_results(pacman: list[dict], aur: list[dict]) -> list[dict]:
