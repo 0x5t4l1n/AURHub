@@ -261,21 +261,6 @@ async def remove_package(name: str) -> dict:
     }
 
 
-async def get_package_groups() -> list[str]:
-    """Get list of all package groups."""
-    stdout, _, code = await _run_command(
-        ["pacman", "-Sg"], timeout=10
-    )
-    if code != 0:
-        return []
-
-    groups = set()
-    for line in stdout.strip().split("\n"):
-        if line.strip():
-            groups.add(line.strip().split()[0])
-    return sorted(groups)
-
-
 async def get_group_packages(group: str) -> list[dict]:
     """Get packages in a specific group."""
     stdout, _, code = await _run_command(
