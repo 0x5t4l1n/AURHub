@@ -146,6 +146,11 @@ async def list_installed() -> list[dict]:
     if code != 0:
         return []
 
+    foreign_output, foreign_error, foreign_code = await _run_command(["pacman", "-Qmq"], timeout=15)
+    if foreign_code != 0 and not (foreign_code == 1 and not foreign_error.strip()):
+        raise RuntimeError(foreign_error.strip() or "Could not identify foreign packages")
+    foreign_names = set(foreign_output.split())
+
     packages = []
     for line in stdout.strip().split("\n"):
         if line.strip():
@@ -154,7 +159,7 @@ async def list_installed() -> list[dict]:
                 packages.append({
                     "name": parts[0],
                     "version": parts[1],
-                    "source": "pacman",
+                    "source": "foreign" if parts[0] in foreign_names else "pacman",
                     "installed": True,
                 })
     return packages
