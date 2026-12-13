@@ -37,7 +37,10 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
   const handleApply = async () => {
     setApplying(true);
     try {
-      await api.applyUpdates();
+      const result = await api.applyUpdates();
+      if (!result.success) {
+        throw new Error(result.message.trim() || 'Update failed');
+      }
       setLoading(true);
       setError('');
       await loadUpdates();
