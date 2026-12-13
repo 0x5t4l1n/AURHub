@@ -56,6 +56,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm audit --audit-level=high
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   container:
