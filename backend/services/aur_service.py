@@ -5,6 +5,7 @@ and yay for installations.
 """
 
 import asyncio
+from contextlib import asynccontextmanager
 import httpx
 from container_mode import CONTAINER_MODE
 from typing import Optional
@@ -12,6 +13,27 @@ from utils.sanitize import sanitize_package_name, sanitize_search_query
 
 AUR_RPC_BASE = "https://aur.archlinux.org/rpc/v5"
 AUR_PACKAGE_URL = "https://aur.archlinux.org/packages"
+
+
+_client: Optional[httpx.AsyncClient] = None
+
+
+@asynccontextmanager
+async def lifespan():
+    """Reuse upstream connections for the lifetime of the API."""
+    global _client
+    async with httpx.AsyncClient(headers={"User-Agent": "AURHub (+https://github.com/0x5t4l1n/AURHub)"}) as client:
+        _client = client
+        try:
+            yield
+        finally:
+            _client = None
+
+
+def get_client() -> httpx.AsyncClient:
+    if _client is None:
+        raise RuntimeError("AUR client is not initialized")
+    return _client
 
 
 async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int]:
@@ -41,58 +63,60 @@ async def search_packages(query: str) -> list[dict]:
     """Search AUR packages using the RPC API."""
     query = sanitize_search_query(query)
 
-    async with httpx.AsyncClient(timeout=15) as client:
-        try:
-            response = await client.get(
-                f"{AUR_RPC_BASE}/search/{query}",
-                params={"by": "name-desc"},
-            )
-            response.raise_for_status()
-            data = response.json()
+    client = get_client()
+    try:
+        response = await client.get(
+            f"{AUR_RPC_BASE}/search/{query}",
+            timeout=15,
+            params={"by": "name-desc"},
+        )
+        response.raise_for_status()
+        data = response.json()
 
-            if data.get("type") != "search":
-                return []
-
-            packages = []
-            for pkg in data.get("results", []):
-                packages.append(_normalize_aur_package(pkg))
-
-            # Sort by popularity descending
-            packages.sort(key=lambda p: p.get("popularity", 0), reverse=True)
-            return packages[:100]  # Limit results
-
-        except (httpx.HTTPError, Exception):
+        if data.get("type") != "search":
             return []
+
+        packages = []
+        for pkg in data.get("results", []):
+            packages.append(_normalize_aur_package(pkg))
+
+        # Sort by popularity descending
+        packages.sort(key=lambda p: p.get("popularity", 0), reverse=True)
+        return packages[:100]  # Limit results
+
+    except (httpx.HTTPError, Exception):
+        return []
 
 
 async def get_package_info(name: str) -> Optional[dict]:
     """Get detailed info about an AUR package."""
     name = sanitize_package_name(name)
 
-    async with httpx.AsyncClient(timeout=10) as client:
-        try:
-            response = await client.get(
-                f"{AUR_RPC_BASE}/info",
-                params={"arg[]": name},
-            )
-            response.raise_for_status()
-            data = response.json()
+    client = get_client()
+    try:
+        response = await client.get(
+            f"{AUR_RPC_BASE}/info",
+            timeout=10,
+            params={"arg[]": name},
+        )
+        response.raise_for_status()
+        data = response.json()
 
-            results = data.get("results", [])
-            if not results:
-                return None
-
-            pkg = _normalize_aur_package(results[0])
-
-            # Check if installed
-            if not CONTAINER_MODE:
-                _, _, code = await _run_command(["pacman", "-Q", name], timeout=5)
-                pkg["installed"] = code == 0
-
-            return pkg
-
-        except (httpx.HTTPError, Exception):
+        results = data.get("results", [])
+        if not results:
             return None
+
+        pkg = _normalize_aur_package(results[0])
+
+        # Check if installed
+        if not CONTAINER_MODE:
+            _, _, code = await _run_command(["pacman", "-Q", name], timeout=5)
+            pkg["installed"] = code == 0
+
+        return pkg
+
+    except (httpx.HTTPError, Exception):
+        return None
 
 
 async def install_package(name: str) -> dict:
@@ -134,20 +158,20 @@ async def get_pkgbuild(name: str) -> Optional[str]:
     """Fetch the PKGBUILD content for an AUR package."""
     name = sanitize_package_name(name)
 
-    async with httpx.AsyncClient(timeout=15) as client:
-        try:
-            url = "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD"
-            async with client.stream("GET", url, params={"h": name}) as response:
-                if response.status_code != 200:
+    client = get_client()
+    try:
+        url = "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD"
+        async with client.stream("GET", url, params={"h": name}, timeout=15) as response:
+            if response.status_code != 200:
+                return None
+            content = bytearray()
+            async for chunk in response.aiter_bytes(chunk_size=16384):
+                content.extend(chunk)
+                if len(content) > 1024 * 1024:
                     return None
-                content = bytearray()
-                async for chunk in response.aiter_bytes(chunk_size=16384):
-                    content.extend(chunk)
-                    if len(content) > 1024 * 1024:
-                        return None
-                return content.decode("utf-8", errors="replace")
-        except httpx.HTTPError:
-            return None
+            return content.decode("utf-8", errors="replace")
+    except httpx.HTTPError:
+        return None
 
 
 def _normalize_aur_package(pkg: dict) -> dict:

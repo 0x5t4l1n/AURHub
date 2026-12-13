@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse
 from database.db import db
 from container_mode import CONTAINER_MODE
 from api.routes import packages, updates, categories
+from services import aur_service
 
 
 @asynccontextmanager
@@ -27,10 +28,12 @@ async def lifespan(app: FastAPI):
     await db.connect()
     print("✓ Database connected")
     print("✓ ArchStore backend ready")
-    yield
-    # Shutdown
-    await db.close()
-    print("✗ Database disconnected")
+    try:
+        async with aur_service.lifespan():
+            yield
+    finally:
+        await db.close()
+        print("✗ Database disconnected")
 
 
 app = FastAPI(
