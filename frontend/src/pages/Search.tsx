@@ -4,6 +4,8 @@ import { useTheme } from '../lib/theme';
 import { api, useWriteBusy } from '../lib/api';
 import type { Package } from '../types';
 
+const pageSize = 25;
+
 interface SearchProps {
   initialQuery: string;
   onSelectPackage: (name: string) => void;
@@ -18,6 +20,9 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
   const [sort, setSort] = useState('name');
   const [results, setResults] = useState<Package[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeSearch, setActiveSearch] = useState<{ query: string; source: string; sort: string } | null>(null);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState('');
   const [installing, setInstalling] = useState<string | null>(null);
@@ -41,6 +46,7 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
       if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'Search failed');
       setResults([]);
+      setTotal(0);
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
@@ -126,7 +132,7 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
           </div>
 
           <button
-            onClick={doSearch}
+            onClick={() => { void doSearch(); }}
             disabled={loading || !query.trim()}
             className="px-4 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50"
           >
@@ -149,7 +155,7 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
               Results
             </span>
             <span className={`text-xs ${secondaryText}`}>
-              {results.length} package{results.length !== 1 ? 's' : ''} found
+              {total} package{total !== 1 ? 's' : ''} found
             </span>
           </div>
 
@@ -233,6 +239,13 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
                   ))}
                 </tbody>
               </table>
+              {activeSearch && total > pageSize && (
+                <nav aria-label="Search result pages" className="flex items-center gap-3 p-3 text-sm">
+                  <button disabled={loading || page === 0} onClick={() => { void doSearch(page - 1, activeSearch); }}>Previous</button>
+                  <span>Page {page + 1} of {Math.ceil(total / pageSize)}</span>
+                  <button disabled={loading || (page + 1) * pageSize >= total} onClick={() => { void doSearch(page + 1, activeSearch); }}>Next</button>
+                </nav>
+              )}
             </div>
           )}
         </div>
