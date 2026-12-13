@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowDownToLine, Shield, CheckCircle } from 'lucide-react';
+import { ArrowDownToLine, CheckCircle } from 'lucide-react';
 import { useTheme } from '../lib/theme';
 import { api } from '../lib/api';
 import type { UpdatePackage } from '../types';
@@ -63,12 +63,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
       setSelected(new Set(updates.map(u => u.name)));
     }
   };
-
-  const securityUpdates = updates.filter(u =>
-    u.name.startsWith('linux') || u.name.includes('openssl') || u.name.includes('gnutls') ||
-    u.name.includes('nss') || u.name.includes('ca-certificates')
-  );
-  const regularUpdates = updates.filter(u => !securityUpdates.includes(u));
 
   const panelClass = `border rounded-sm ${
     isDark ? 'bg-dark-panel border-dark-border' : 'bg-light-panel border-light-border'
@@ -204,12 +198,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
           </div>
         </div>
       ) : (
-        <>
-          {securityUpdates.length > 0 &&
-            renderTable(securityUpdates, 'Security Updates', <Shield size={14} className="text-yellow-500" />)
-          }
-          {renderTable(regularUpdates, 'Available Updates', <ArrowDownToLine size={14} className="text-arch-blue" />)}
-        </>
+        renderTable(updates, 'Available Updates', <ArrowDownToLine size={14} className="text-arch-blue" />)
       )}
     </div>
   );
