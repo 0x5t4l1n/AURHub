@@ -1,5 +1,5 @@
 """
-ArchStore Backend — Main Application
+AURHub Backend — Main Application
 A lightweight package store API for Arch Linux.
 """
 
@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
     # Startup
     await db.connect()
     print("✓ Database connected")
-    print("✓ ArchStore backend ready")
+    print("✓ AURHub backend ready")
     yield
     # Shutdown
     await db.close()
@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="ArchStore API",
+    title="AURHub API",
     description="A lightweight package store API for Arch Linux combining pacman and AUR.",
     version="1.0.0",
     lifespan=lifespan,
@@ -113,7 +113,7 @@ else:
     async def root():
         """Health check fallback when static files are missing."""
         return {
-            "name": "ArchStore API",
+            "name": "AURHub API",
             "version": "1.0.0",
             "status": "running",
             "info": "Frontend static files not found. Run dev server on port 5173."

@@ -1,4 +1,4 @@
-# AURHub (ArchStore)
+# AURHub
 
 AURHub is a graphical browser for official Arch Linux packages and the Arch User Repository.
 

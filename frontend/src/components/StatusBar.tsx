@@ -41,7 +41,7 @@ export default function StatusBar({ mode, backendStatus, installedCount, updates
 
       <div className="flex-1" />
 
-      <span>ArchStore v1.0.0</span>
+      <span>AURHub v1.0.0</span>
     </footer>
   );
 }
