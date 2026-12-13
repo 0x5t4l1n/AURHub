@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { useTheme } from './lib/theme';
 import { api } from './lib/api';
 import Sidebar from './components/Sidebar';
@@ -13,12 +14,17 @@ import SettingsPage from './pages/Settings';
 import PackageDetails from './pages/PackageDetails';
 import type { Page } from './types';
 
+const navigationPages: Page[] = ['search', 'installed', 'updates', 'categories', 'settings'];
+
 export default function App() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const [activePage, setActivePage] = useState<Page>('dashboard');
-  const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
-  const [previousPage, setPreviousPage] = useState<Page>('dashboard');
+  const routerNavigate = useNavigate();
+  const location = useLocation();
+  const selectedPackage = useMatch('/packages/:name')?.params.name;
+  const activePage = selectedPackage
+    ? 'package-details'
+    : navigationPages.find(page => location.pathname === `/${page}`) ?? 'dashboard';
   const [backendStatus, setBackendStatus] = useState<'connected' | 'disconnected' | 'checking'>('checking');
   const [mode, setMode] = useState<'native' | 'container' | null>(null);
   const [installedCount, setInstalledCount] = useState(0);
@@ -47,19 +53,16 @@ export default function App() {
   const nativeManagement = mode === 'native';
 
   const navigate = (page: Page) => {
-    setSelectedPackage(null);
-    setActivePage(page);
+    routerNavigate(page === 'dashboard' ? '/' : `/${page}`);
   };
 
   const selectPackage = (name: string) => {
-    setPreviousPage(activePage);
-    setSelectedPackage(name);
-    setActivePage('package-details');
+    routerNavigate(`/packages/${encodeURIComponent(name)}`, { state: { fromApp: true } });
   };
 
   const goBack = () => {
-    setSelectedPackage(null);
-    setActivePage(previousPage);
+    if (location.state?.fromApp) routerNavigate(-1);
+    else routerNavigate('/');
   };
 
   const renderPage = () => {
