@@ -16,7 +16,7 @@ it('renders a successful empty search', async () => {
 
   render(
     <ThemeContext.Provider value={{ theme: 'dark', toggle: vi.fn() }}>
-      <SearchPage onSelectPackage={vi.fn()} />
+      <SearchPage initialQuery="" onSelectPackage={vi.fn()} />
     </ThemeContext.Provider>,
   );
 

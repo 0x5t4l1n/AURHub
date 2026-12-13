@@ -20,10 +20,11 @@ const navigationPages: Page[] = ['search', 'installed', 'updates', 'categories',
 export default function App() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const [activePage, setActivePage] = useState<Page>('dashboard');
+  const routerNavigate = useNavigate();
+  const location = useLocation();
+  const selectedPackage = useMatch('/packages/:name')?.params.name;
+  const activePage = selectedPackage ? 'package-details' : navigationPages.find(page => location.pathname === `/${page}`) ?? 'dashboard';
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
-  const [previousPage, setPreviousPage] = useState<Page>('dashboard');
   const [backendStatus, setBackendStatus] = useState<'connected' | 'disconnected' | 'checking'>('checking');
   const [version, setVersion] = useState<string | null>(null);
   const [mode, setMode] = useState<'native' | 'container' | null>(null);
@@ -88,7 +89,7 @@ export default function App() {
     }
     switch (activePage) {
       case 'dashboard':
-        return <Dashboard onSearch={openSearch} nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
+        return <Dashboard categories={categories} categoryError={categoryError} onSearch={openSearch} nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
       case 'search':
         return <SearchPage initialQuery={searchQuery} onSelectPackage={selectPackage} />;
       case 'installed':
@@ -100,7 +101,7 @@ export default function App() {
       case 'settings':
         return <SettingsPage />;
       default:
-        return <Dashboard onSearch={openSearch} nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
+        return <Dashboard categories={categories} categoryError={categoryError} onSearch={openSearch} nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
     }
   };
 

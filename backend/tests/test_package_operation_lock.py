@@ -15,6 +15,7 @@ class PackageOperationLockTests(IsolatedAsyncioTestCase):
     async def test_second_write_while_first_is_running_returns_409(self):
         """A remove requested while an install is running is rejected with 409."""
         app = FastAPI()
+        app.state.write_token = "test-token"
         app.include_router(packages_routes.router)
         app.dependency_overrides[require_native] = lambda: None
 
@@ -26,15 +27,17 @@ class PackageOperationLockTests(IsolatedAsyncioTestCase):
             await release.wait()
             return {"success": True, "message": "ok", "package": name}
 
-        with patch.object(packages_routes.package_service, "install_package",
+        with patch("services.operation_history.db.record_operation", new_callable=AsyncMock), \
+             patch.object(packages_routes.package_service, "install_package",
                           new=AsyncMock(side_effect=slow_install)), \
              patch.object(packages_routes.package_service, "remove_package",
                           new=AsyncMock(return_value={"success": True, "message": "ok", "package": "git"})):
             async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://test"
+                transport=httpx.ASGITransport(app=app), base_url="http://localhost",
+                headers={"Content-Type": "application/json", "X-AURHub-Token": "test-token"}
             ) as client:
                 first = asyncio.create_task(client.post("/api/packages/git/install"))
-                await started.wait()
+                await asyncio.wait_for(started.wait(), 2)
 
                 second = await client.post("/api/packages/git/remove")
                 self.assertEqual(second.status_code, 409)

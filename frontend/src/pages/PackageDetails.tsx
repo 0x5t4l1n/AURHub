@@ -39,7 +39,10 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
     const controller = new AbortController();
     Promise.all([
       api.getPackageInfo(packageName, controller.signal),
-      api.scanPackage(packageName, controller.signal).catch(() => null),
+      api.scanPackage(packageName, controller.signal).catch(err => {
+        if (!controller.signal.aborted) setScanError(err instanceof Error ? err.message : 'Could not scan package.');
+        return null;
+      }),
     ])
       .then(([info, scanRes]) => {
         if (controller.signal.aborted) return;
@@ -67,7 +70,6 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
   };
 
   const handleRemove = async () => {
-    if (!window.confirm(`Remove ${packageName} from this system?`)) return;
     setActionLoading(true);
     try {
       const { packages } = await api.previewRemoval(packageName);

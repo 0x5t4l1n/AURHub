@@ -5,12 +5,14 @@ Handles search, info, install, and remove endpoints.
 
 from typing import Literal
 
+from api.models import OperationResult, Package, PackageList, ScanResult, SearchResult
 from fastapi import APIRouter, Depends, HTTPException, Query
 from api.routes.native import require_native
 from api.request_guard import guard_package_writes
-from services import package_service, aur_service
+from services import package_service, aur_service, pacman_service
+from services.operation_history import record_operation
 from services.operation_lock import OperationBusy, exclusive_write
-from scanner.security import scan_pkgbuild
+from scanner.security import ScanFinding, add_related_findings, related_source_paths, scan_pkgbuild
 from utils.sanitize import sanitize_package_name
 
 router = APIRouter(dependencies=[Depends(guard_package_writes)], prefix="/api/packages", tags=["packages"])
@@ -20,11 +22,24 @@ router = APIRouter(dependencies=[Depends(guard_package_writes)], prefix="/api/pa
 async def search_packages(
     q: str = Query(..., min_length=1, max_length=128, description="Search query"),
     source: Literal["all", "pacman", "aur"] = Query("all", description="Source filter: all, pacman, aur"),
+    limit: int = 100,
+    offset: int = 0,
+    sort: Literal["rank", "name", "repo"] = "rank",
 ):
     """Search packages across pacman and AUR."""
     try:
-        results = await package_service.search_packages(q, source)
-        return {"results": results, "count": len(results), "query": q, "source": source}
+        if not 1 <= limit <= 100 or offset < 0:
+            raise ValueError("Search limits must be between 1 and 100, with a nonnegative offset")
+        warnings = []
+        results = await package_service.search_packages(q, source, warnings=warnings)
+        if sort == "name":
+            results = sorted(results, key=lambda package: package["name"].casefold())
+        elif sort == "repo":
+            results = sorted(results, key=lambda package: (
+                package.get("repository", "").casefold(), package["name"].casefold()
+            ))
+        return {"results": results[offset:offset + limit], "count": len(results), "query": q,
+                "source": source, **({"warnings": warnings} if warnings else {})}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -107,13 +122,13 @@ async def scan_package(name: str):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/{name}/install")
+@router.post("/{name}/install", response_model=OperationResult)
 async def install_package(name: str):
     """Install a package."""
     try:
         name = sanitize_package_name(name)
         async with exclusive_write():
-            result = await package_service.install_package(name)
+            result = await record_operation("install", name, lambda: package_service.install_package(name))
         if not result["success"]:
             raise HTTPException(status_code=500, detail=result["message"])
         return result
@@ -127,13 +142,16 @@ async def install_package(name: str):
         raise HTTPException(status_code=500, detail=f"Install failed: {str(e)}")
 
 
-@router.post("/{name}/remove")
-async def remove_package(name: str):
+@router.post("/{name}/remove", deprecated=True)
+@router.delete("/{name}")
+async def remove_package(name: str, dry_run: bool = False):
     """Remove an installed package."""
     try:
         name = sanitize_package_name(name)
+        if dry_run:
+            return {"packages": await pacman_service.preview_removal(name)}
         async with exclusive_write():
-            result = await package_service.remove_package(name)
+            result = await record_operation("remove", name, lambda: package_service.remove_package(name))
         if not result["success"]:
             raise HTTPException(status_code=500, detail=result["message"])
         return result

@@ -10,7 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from api.routes.native import require_native
 from api.request_guard import guard_package_writes
 from services import package_service
-from services.helper_settings import load_settings, resolve_helper
+from api.models import OperationResult, UpdatesResult
+from services.operation_history import record_operation
+from services.operation_lock import OperationBusy, exclusive_write
+from utils.subprocesses import run_command
 
 router = APIRouter(dependencies=[Depends(guard_package_writes)], prefix="/api/updates", tags=["updates"])
 
@@ -35,7 +38,7 @@ async def _load_updates(refresh: bool) -> list[dict]:
         return updates
 
 
-@router.get("/check", dependencies=[Depends(require_native)])
+@router.get("/check", response_model=UpdatesResult, dependencies=[Depends(require_native)])
 async def check_updates(refresh: bool = False):
     """Check for available package updates (pacman + AUR)."""
     try:
@@ -50,33 +53,25 @@ async def check_updates(refresh: bool = False):
         raise HTTPException(status_code=500, detail=f"Update check failed: {str(e)}")
 
 
-@router.post("/apply")
+@router.post("/apply", response_model=OperationResult)
 async def apply_updates():
-    """Apply all available updates. This is a long-running operation."""
-    try:
-        import asyncio
+    """Upgrade official packages. AUR builds require interactive review."""
+    global _update_cache
 
-        async def _run_command(cmd):
-            proc = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, stderr = await asyncio.wait_for(read_output(proc, cmd), timeout=None if streams_output(cmd) else timeout)
-            return stdout.decode(), stderr.decode(), proc.returncode
-
-        settings = await load_settings()
-        helper = resolve_helper(settings) if settings.check_aur else None
-        command = [helper] if helper else ["pkexec", "pacman"]
-        stdout, stderr, code = await _run_command(
-            [*command, "-Syu", "--noconfirm"], timeout=600
+    async def upgrade():
+        stdout, stderr, code = await run_command(
+            ["pkexec", "pacman", "-Syu", "--noconfirm"], timeout=None
         )
+        if code == 0:
+            await package_service.db.clear_cache()
+        return {"success": code == 0, "message": stdout if code == 0 else stderr}
 
-        return {
-            "success": code == 0,
-            "message": stdout if code == 0 else stderr,
-        }
-    except OperationBusy as e:
-        raise HTTPException(status_code=409, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Update failed: {str(e)}")
+    try:
+        async with exclusive_write():
+            result = await record_operation("upgrade", None, upgrade)
+        _update_cache = None
+        return result
+    except OperationBusy as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Update failed: {exc}")

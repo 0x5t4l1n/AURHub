@@ -27,7 +27,7 @@ pkgbase = archstore-git
 	source = archstore.png
 	sha256sums = SKIP
 	sha256sums = 91c9ef4e3451ca125d6a23a2d8dd4303635b1e1ace3a84dae05424c02c302b59
-	sha256sums = 95d6872ed5d5b39ff731730591a7503cbaf7479e69e31e4b19ce261fd1ba2f20
+	sha256sums = 6137a80b0b8fd2eff7e8f074a5f300c54b5635287b492518e7e78043c7a5f792
 	sha256sums = cb2e0f2399ac56ad3368ae9875648d8c6c525be65c6c325da639cb95a9ed7a27
 
 pkgname = archstore-git

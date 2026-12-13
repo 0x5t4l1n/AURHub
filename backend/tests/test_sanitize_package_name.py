@@ -74,9 +74,14 @@ class EndOfOptionsSeparatorTests(unittest.IsolatedAsyncioTestCase):
         await pacman_service.is_installed("git")
         self.assert_separated(self.pacman_run.await_args.args[0], "git")
 
-    async def test_aur_install(self):
-        await aur_service.install_package("yay-bin")
-        self.assert_separated(self.aur_run.await_args.args[0], "yay-bin")
+    async def test_aur_install_requires_interactive_review(self):
+        with patch.object(aur_service, "load_settings", new_callable=AsyncMock), patch.object(
+            aur_service, "resolve_helper", return_value="yay"
+        ):
+            result = await aur_service.install_package("example-package")
+        self.assertFalse(result["success"])
+        self.assertIn("interactively", result["message"])
+        self.aur_run.assert_not_awaited()
 
 
 if __name__ == "__main__":

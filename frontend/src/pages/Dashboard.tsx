@@ -19,7 +19,7 @@ interface DashboardProps {
   onSelectPackage: (name: string) => void;
 }
 
-export default function Dashboard({ nativeManagement, onNavigate, onSelectPackage, onSearch }: DashboardProps) {
+export default function Dashboard({ categories, categoryError, nativeManagement, onNavigate, onSelectPackage, onSearch }: DashboardProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [updates, setUpdates] = useState<UpdatePackage[]>([]);
@@ -53,14 +53,7 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
     { name: 'python', desc: 'High-level programming language', repo: 'extra' },
   ];
 
-  const categories = [
-    { name: 'Development', icon: '⌨' },
-    { name: 'System', icon: '⚙' },
-    { name: 'Network', icon: '🌐' },
-    { name: 'Multimedia', icon: '🎵' },
-    { name: 'Games', icon: '🎮' },
-    { name: 'Desktop', icon: '🖥' },
-  ];
+
 
   return (
     <div className="p-4 space-y-4 overflow-y-auto h-full">

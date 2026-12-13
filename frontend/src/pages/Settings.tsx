@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTheme } from '../lib/theme';
-import { api, type AURSettings } from '../lib/api';
+import { api, type AURSettings, type PackageOperation } from '../lib/api';
 
 export default function SettingsPage() {
   const { theme, toggle } = useTheme();
@@ -10,6 +10,9 @@ export default function SettingsPage() {
   const [aurSettings, setAurSettings] = useState<AURSettings | null>(null);
   const [aurStatus, setAurStatus] = useState('Loading AUR settings…');
   const [savingAur, setSavingAur] = useState(false);
+  const [operations, setOperations] = useState<PackageOperation[]>([]);
+  const [historyStatus, setHistoryStatus] = useState('Loading package operations…');
+  const [cacheError, setCacheError] = useState('');
   const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
@@ -40,6 +43,21 @@ export default function SettingsPage() {
       setSavingAur(false);
     }
   };
+
+  useEffect(() => {
+    if (health?.mode !== 'native') return;
+    let current = true;
+    api.recentOperations()
+      .then(({ results }) => {
+        if (!current) return;
+        setOperations(results);
+        setHistoryStatus(results.length ? '' : 'No package operations recorded.');
+      })
+      .catch(() => {
+        if (current) setHistoryStatus('Could not load package operations.');
+      });
+    return () => { current = false; };
+  }, [health?.mode]);
 
   const handleClearCache = async () => {
     setClearing(true);
@@ -79,7 +97,7 @@ export default function SettingsPage() {
                 </select>
               </label>
               <label className={row}>
-                <span className="text-sm">Include AUR packages in system update checks and upgrades</span>
+                <span className="text-sm">Include AUR packages in system update checks</span>
                 <input type="checkbox" checked={aurSettings.check_aur} disabled={savingAur}
                   onChange={event => { void saveAur({ ...aurSettings, check_aur: event.target.checked }); }} />
               </label>
@@ -96,15 +114,10 @@ export default function SettingsPage() {
         <div className={row}><div className="text-sm">API Version</div><span className={`text-sm font-mono ${sec}`}>{health?.version || '—'}</span></div>
       </div>
 
-      <div className={panel}><div className={hdr}>Notifications</div>
-        <div className={row}><div><div className="text-sm">Desktop notifications</div><div className={`text-xs mt-0.5 ${sec}`}>Show notifications for updates</div></div><input type="checkbox" defaultChecked className="accent-arch-blue" /></div>
-        <div className={row}><div><div className="text-sm">Update check interval</div></div>
-          <select className={sel} defaultValue="6h"><option value="1h">Every hour</option><option value="6h">Every 6 hours</option><option value="24h">Daily</option><option value="never">Never</option></select></div>
-      </div>
-
       {health?.mode === 'native' && <div className={panel}><div className={hdr}>Cache</div>
         <div className={row}><div><div className="text-sm">Package cache</div><div className={`text-xs mt-0.5 ${sec}`}>Cached metadata (TTL: 15min)</div></div>
           <button onClick={handleClearCache} disabled={clearing} className={btn}>{clearing ? 'Clearing...' : 'Clear Cache'}</button></div>
+        {cacheError && <p role="alert" className="p-3 text-sm text-red-400">{cacheError}</p>}
       </div>}
 
       <div className={panel}><div className={hdr}>Appearance</div>
@@ -130,8 +143,8 @@ export default function SettingsPage() {
       )}
 
       <div className={panel}><div className={hdr}>About</div>
-        <div className={row}><div className="text-sm">ArchStore</div><span className={`text-sm font-mono ${sec}`}>{health?.version ? `v${health.version}` : '—'}</span></div>
-        <div className={row}><div className="text-sm">License</div><span className={`text-sm ${sec}`}>GPL-3.0</span></div>
+        <div className={row}><div className="text-sm">AURHub</div><span className={`text-sm font-mono ${sec}`}>{health?.version ? `v${health.version}` : '—'}</span></div>
+        <div className={row}><div className="text-sm">License</div><span className={`text-sm ${sec}`}>GPL-3.0-or-later</span></div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Mapping
+from utils.operation_output import read_output, streams_output
 
 
 async def run_command(
@@ -19,7 +20,9 @@ async def run_command(
     except OSError as exc:
         return "", str(exc), -1
 
-    completion = asyncio.create_task(process.communicate())
+    if streams_output(args):
+        timeout = None
+    completion = asyncio.create_task(read_output(process, args))
     try:
         stdout, stderr = await asyncio.wait_for(asyncio.shield(completion), timeout)
     except (TimeoutError, asyncio.CancelledError) as exc:

@@ -89,7 +89,7 @@ WARNING_PATTERNS = [
 INFO_PATTERNS = [
     (r'source=\(', "Source file declarations"),
     (r'makedepends=', "Build dependencies declared"),
-    (r'depends=', "Runtime dependencies declared"),
+    (r'^depends=', "Runtime dependencies declared"),
     (r'check\(\)', "Check function present (good practice)"),
 ]
 
@@ -153,6 +153,38 @@ def _add_verification_findings(result: ScanResult, content: str):
                 result.risk_score += 5
 
 
+def related_source_paths(content: str, limit: int = 12) -> tuple[list[str], bool]:
+    """Read literal install and source declarations without evaluating shell code."""
+    paths = {}
+    remote = False
+    for match in re.finditer(r"^\s*(?:install=([^\n]+)|source(?:_\w+)?=\((.*?)\))",
+                             content, re.MULTILINE | re.DOTALL):
+        try:
+            values = shlex.split(match.group(1) or match.group(2), comments=True)
+        except ValueError:
+            continue
+        for value in values:
+            if "://" in value:
+                remote = True
+                continue
+            if (re.fullmatch(r"[a-zA-Z0-9_.+-]+(?:/[a-zA-Z0-9_.+-]+)*", value)
+                    and all(part not in (".", "..") for part in value.split("/"))
+                    and value != "PKGBUILD"):
+                paths[value] = None
+    return list(paths)[:limit], remote or len(paths) > limit
+
+
+def add_related_findings(result: ScanResult, path: str, content: str):
+    findings = scan_pkgbuild(result.package_name, content).findings
+    for finding in findings:
+        if finding.category not in ("dangerous_command", "suspicious_command"):
+            continue
+        finding.description = f"{path}: {finding.description}"
+        result.findings.append(finding)
+        weight = 25 if finding.severity == "critical" else 5
+        result.risk_score = min(100, result.risk_score + weight)
+
+
 def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
     """
     Scan a PKGBUILD file for security issues.
@@ -174,6 +206,8 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
     # Each logical line keeps the line number where it starts. A comment line
     # is never continued: a trailing backslash inside a comment does not
     # continue in shell, so it must not swallow the following command.
+    seen_patterns = set()
+    has_check = False
     logical_lines = []
     buf = None
     start = 0

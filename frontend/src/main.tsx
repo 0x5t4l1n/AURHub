@@ -10,7 +10,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <ThemeProvider>
-        <App />
+        <BrowserRouter><App /></BrowserRouter>
       </ThemeProvider>
     </ErrorBoundary>
   </StrictMode>,

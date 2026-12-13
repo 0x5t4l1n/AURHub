@@ -28,22 +28,27 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
   const [error, setError] = useState('');
   const [installing, setInstalling] = useState<string | null>(null);
 
-  const activeSearch = useRef<AbortController | null>(null);
+  const searchController = useRef<AbortController | null>(null);
 
-  useEffect(() => () => activeSearch.current?.abort(), []);
+  useEffect(() => () => searchController.current?.abort(), []);
 
-  const doSearch = async () => {
-    if (!query.trim()) return;
-    activeSearch.current?.abort();
+  const doSearch = async (offsetPage = 0, filters = { query: query.trim(), source, sort }) => {
+    if (!filters.query) return;
+    searchController.current?.abort();
     const controller = new AbortController();
-    activeSearch.current = controller;
+    searchController.current = controller;
     setLoading(true);
     setError('');
     setSearched(true);
     setWarnings([]);
     try {
-      const data = await api.searchPackages(query.trim(), source);
+      const data = await api.searchPackages(filters.query, filters.source, offsetPage * pageSize, pageSize, filters.sort, controller.signal);
+      if (controller.signal.aborted) return;
       setResults(data.results);
+      setWarnings(data.warnings ?? []);
+      setTotal(data.count);
+      setPage(offsetPage);
+      setActiveSearch(filters);
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'Search failed');
@@ -59,18 +64,13 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
     try {
       await api.installPackage(name);
       // Refresh search
-      await doSearch();
+      if (activeSearch) await doSearch(page, activeSearch);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to install package');
     } finally {
       setInstalling(null);
     }
   };
-
-  const sortedResults = [...results].sort((a, b) => {
-    if (sort === 'repo') return a.repository.localeCompare(b.repository);
-    return a.name.localeCompare(b.name);
-  });
 
   const panelClass = `border rounded-sm ${
     isDark ? 'bg-dark-panel border-dark-border' : 'bg-light-panel border-light-border'
@@ -127,7 +127,7 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
 
           <div>
             <label htmlFor="package-sort" className={`block text-xs mb-1 ${secondaryText}`}>Sort By</label>
-            <select id="package-sort" value={sort} onChange={e => setSort(e.target.value)} className={selectClass}>
+            <select id="package-sort" value={sort} onChange={e => { setSort(e.target.value); if (activeSearch) void doSearch(0, { ...activeSearch, sort: e.target.value }); }} className={selectClass}>
               <option value="name">Name</option>
               <option value="repo">Repository</option>
             </select>
@@ -181,7 +181,7 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedResults.map(pkg => (
+                  {results.map(pkg => (
                     <tr
                       key={`${pkg.name}-${pkg.source}`}
                       className={`border-t cursor-pointer ${

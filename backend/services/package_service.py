@@ -96,6 +96,8 @@ async def search_packages(query: str, source: str = "all", *, warnings: list[str
             source_failed = True
             pacman_results = []
         if isinstance(aur_results, Exception):
+            if warnings is not None:
+                warnings.append(str(aur_results))
             source_failed = True
             aur_results = []
         results = _merge_results(pacman_results, aur_results)

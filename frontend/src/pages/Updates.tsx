@@ -19,7 +19,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState('');
 
-  const loadUpdates = useCallback(async () => {
+  const loadUpdates = useCallback(async (force = false) => {
     setCheckError('');
     setLoading(true);
     try {
@@ -52,27 +52,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
     }
   };
 
-  const toggleSelect = (name: string) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  };
-
-  const toggleGroup = (items: UpdatePackage[]) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      const allSelected = items.every(item => prev.has(item.name));
-      for (const { name } of items) {
-        if (allSelected) next.delete(name);
-        else next.add(name);
-      }
-      return next;
-    });
-  };
-
   const panelClass = `border rounded-sm ${
     isDark ? 'bg-dark-panel border-dark-border' : 'bg-light-panel border-light-border'
   }`;
@@ -93,15 +72,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
         <table className="w-full text-sm">
           <thead>
             <tr className={`text-left text-xs ${secondaryText}`}>
-              <th scope="col" className="px-3 py-1.5 font-medium w-8">
-                <input
-                  type="checkbox"
-                  aria-label={`Select all ${title.toLowerCase()}`}
-                  checked={items.every(u => selected.has(u.name))}
-                  onChange={() => toggleGroup(items)}
-                  className="accent-arch-blue"
-                />
-              </th>
               <th scope="col" className="px-3 py-1.5 font-medium">Package</th>
               <th scope="col" className="px-3 py-1.5 font-medium">Current Version</th>
               <th scope="col" className="px-3 py-1.5 font-medium">New Version</th>
@@ -118,16 +88,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
                     : 'border-light-border hover:bg-light-hover'
                 }`}
               >
-                <td className="px-3 py-1.5">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${u.name}`}
-                    checked={selected.has(u.name)}
-                    onClick={event => event.stopPropagation()}
-                    onChange={() => toggleSelect(u.name)}
-                    className="accent-arch-blue"
-                  />
-                </td>
                 <td
                   className="px-3 py-1.5 text-arch-blue font-medium whitespace-nowrap"
                   onClick={e => { e.stopPropagation(); onSelectPackage(u.name); }}
@@ -177,11 +137,11 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
           </button>
           <button
             onClick={handleApply}
-            disabled={applying || writeBusy || selected.size === 0 || updates.length === 0}
+            disabled={applying || writeBusy || loading || Boolean(checkError) || updates.every(update => update.source === 'aur')}
             className="px-4 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1.5"
           >
             <ArrowDownToLine size={14} />
-            {applying ? 'Upgrading...' : 'Upgrade System'}
+            {applying ? 'Upgrading...' : 'Upgrade official packages'}
           </button>
         </div>
       </div>

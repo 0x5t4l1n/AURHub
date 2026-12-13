@@ -3,44 +3,17 @@ Pacman service for ArchStore.
 Handles all interactions with the pacman package manager via subprocess.
 """
 
-import asyncio
 import os
 import re
 from typing import Optional
-from utils.operation_output import read_output, streams_output
 from utils.sanitize import sanitize_package_name
 
 
+from utils.subprocesses import run_command
+
+
 async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int]:
-    """
-    Run a shell command safely using argument list (no shell=True).
-    Returns (stdout, stderr, returncode).
-    """
-    try:
-        proc = await asyncio.create_subprocess_exec(
-            *cmd,
-            env={**os.environ, "LC_ALL": "C"},
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        stdout, stderr = await asyncio.wait_for(
-            read_output(proc, cmd), timeout=None if streams_output(cmd) else timeout
-        )
-        return (
-            stdout.decode("utf-8", errors="replace"),
-            stderr.decode("utf-8", errors="replace"),
-            proc.returncode,
-        )
-    except asyncio.TimeoutError:
-        if proc.returncode is None:
-            try:
-                proc.kill()
-            except ProcessLookupError:
-                pass
-        await proc.communicate()
-        return "", "Command timed out", -1
-    except Exception as e:
-        return "", str(e), -1
+    return await run_command(cmd, timeout, env={**os.environ, "LC_ALL": "C"})
 
 
 def _parse_search_results(output: str) -> list[dict]:

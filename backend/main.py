@@ -3,6 +3,9 @@ AURHub Backend — Main Application
 A lightweight package store API for Arch Linux.
 """
 
+import asyncio
+import logging
+import sqlite3
 import secrets
 import sys
 import os
@@ -17,9 +20,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
+from app_version import __version__
 from database.db import db
+from services import aur_service
 from container_mode import CONTAINER_MODE
-from api.routes import packages, updates, categories, settings
+from api.routes import packages, updates, categories, settings, jobs
 from api.routes.native import require_native
 from api.request_guard import DEV_ORIGINS, LOCAL_HOSTS, require_local_origin, require_write_access
 
@@ -32,10 +37,14 @@ async def lifespan(app: FastAPI):
     await db.connect()
     print("✓ Database connected")
     print("✓ AURHub backend ready")
-    yield
-    # Shutdown
-    await jobs.shutdown()
-    await db.close()
+    try:
+        async with aur_service.lifespan():
+            try:
+                yield
+            finally:
+                await jobs.shutdown()
+    finally:
+        await db.close()
     print("✗ Database disconnected")
 
 
@@ -63,6 +72,7 @@ app.include_router(packages.router)
 app.include_router(updates.router)
 app.include_router(categories.router)
 app.include_router(settings.router)
+app.include_router(jobs.router)
 
 
 @app.get("/api/health")
@@ -91,6 +101,11 @@ async def write_token(request: Request):
         {"token": request.app.state.write_token},
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.get("/api/operations", dependencies=[Depends(require_native)])
+async def recent_operations():
+    return {"results": await db.recent_operations()}
 
 
 @app.post("/api/cache/clear", dependencies=[Depends(require_write_access)])
