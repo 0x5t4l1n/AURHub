@@ -186,6 +186,10 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
         </div>
       </div>
 
+      {updates.some(update => update.source === 'aur') && (
+        <p role="status" className={secondaryText}>Review and upgrade AUR packages interactively with your AUR helper.</p>
+      )}
+
       {error && (
         <div role="alert" className="px-3 py-2 text-sm border border-red-800 bg-red-900/20 text-red-400 rounded-sm">
           {error}

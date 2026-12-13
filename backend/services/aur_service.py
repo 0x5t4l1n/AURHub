@@ -150,7 +150,7 @@ async def get_package_info(name: str) -> Optional[dict]:
 
 
 async def install_package(name: str) -> dict:
-    """Install an AUR package using yay."""
+    """Require a terminal review before building third-party packages."""
     name = sanitize_package_name(name)
     helper = resolve_helper(await load_settings())
     if helper is None:
@@ -159,8 +159,11 @@ async def install_package(name: str) -> dict:
         [helper, "-S", "--noconfirm", "--", name], timeout=600
     )
     return {
-        "success": code == 0,
-        "message": stdout if code == 0 else stderr,
+        "success": False,
+        "message": (
+            f"Review the PKGBUILD and install {name} interactively in a terminal with "
+            "yay or paru. AURHub does not run unattended AUR builds."
+        ),
         "package": name,
     }
 
