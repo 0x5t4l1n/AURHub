@@ -8,6 +8,7 @@ import asyncio
 import httpx
 from container_mode import CONTAINER_MODE
 from typing import Optional
+from utils.operation_output import read_output, streams_output
 from utils.sanitize import sanitize_package_name, sanitize_search_query
 
 AUR_RPC_BASE = "https://aur.archlinux.org/rpc/v5"
@@ -23,7 +24,7 @@ async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int
             stderr=asyncio.subprocess.PIPE,
         )
         stdout, stderr = await asyncio.wait_for(
-            proc.communicate(), timeout=timeout
+            read_output(proc, cmd), timeout=None if streams_output(cmd) else timeout
         )
         return (
             stdout.decode("utf-8", errors="replace"),

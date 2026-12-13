@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from api.routes.native import require_native
 from api.request_guard import require_write_access
 from services import package_service
+from utils.operation_output import read_output, streams_output
 
 router = APIRouter(prefix="/api/updates", tags=["updates"])
 
@@ -39,7 +40,7 @@ async def apply_updates():
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+            stdout, stderr = await asyncio.wait_for(read_output(proc, cmd), timeout=None if streams_output(cmd) else timeout)
             return stdout.decode(), stderr.decode(), proc.returncode
 
         # Run system update via yay (handles both pacman and AUR)

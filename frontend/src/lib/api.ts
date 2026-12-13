@@ -8,6 +8,8 @@ import type {
   ScanResult,
 } from '../types';
 
+import { publishOperation, type OperationAction, type OperationJob } from './operationProgress';
+
 const BASE = '/api';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -28,7 +30,28 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+async function runOperation(action: OperationAction, name?: string) {
+  let job = await request<OperationJob>('/jobs', {
+    method: 'POST',
+    body: JSON.stringify({ action, package: name }),
+  });
+  publishOperation(job);
+  while (job.status === 'queued' || job.status === 'running') {
+    await new Promise(resolve => window.setTimeout(resolve, 750));
+    job = await request<OperationJob>(`/jobs/${encodeURIComponent(job.id)}`);
+    publishOperation(job);
+  }
+  if (!job.result?.success) {
+    throw new Error(job.result?.message || 'Package operation cancelled');
+  }
+  return job.result;
+}
+
 export const api = {
+  cancelOperation: async (id: string) => {
+    const job = await request<OperationJob>(`/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    publishOperation(job);
+  },
   // Packages
   searchPackages: (query: string, source = 'all') =>
     request<SearchResult>(`/packages/search?q=${encodeURIComponent(query)}&source=${source}`),
@@ -39,11 +62,9 @@ export const api = {
   listInstalled: () =>
     request<InstalledResult>('/packages/installed'),
 
-  installPackage: (name: string) =>
-    request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/install`, { method: 'POST' }),
+  installPackage: (name: string) => runOperation('install', name),
 
-  removePackage: (name: string) =>
-    request<{ success: boolean; message: string }>(`/packages/${encodeURIComponent(name)}/remove`, { method: 'POST' }),
+  removePackage: (name: string) => runOperation('remove', name),
 
   scanPackage: (name: string) =>
     request<ScanResult>(`/packages/${encodeURIComponent(name)}/scan`),
@@ -52,8 +73,7 @@ export const api = {
   checkUpdates: () =>
     request<UpdatesResult>('/updates/check'),
 
-  applyUpdates: () =>
-    request<{ success: boolean; message: string }>('/updates/apply', { method: 'POST' }),
+  applyUpdates: () => runOperation('upgrade'),
 
   // Categories
   listCategories: () =>
