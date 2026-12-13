@@ -189,12 +189,14 @@ async def list_installed() -> list[dict]:
 
 async def check_updates() -> list[dict]:
     """Check for available updates using checkupdates."""
-    stdout, _, code = await _run_command(
+    stdout, stderr, code = await _run_command(
         ["checkupdates"], timeout=60
     )
     # checkupdates returns 2 if no updates, 0 if updates available
-    if code not in (0,):
+    if code == 2:
         return []
+    if code != 0:
+        raise RuntimeError(stderr.strip() or f"checkupdates exited with status {code}")
 
     updates = []
     for line in stdout.strip().split("\n"):

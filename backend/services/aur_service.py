@@ -122,8 +122,11 @@ async def check_updates() -> list[dict]:
     stdout, _, code = await _run_command(
         [helper, "-Qua"], timeout=30
     )
-    if code != 0:
+    # Like pacman -Qu, the helper can return 1 with no output when there are no updates.
+    if code == 1 and not stdout.strip() and not stderr.strip():
         return []
+    if code != 0:
+        raise RuntimeError(stderr.strip() or f"yay exited with status {code}")
 
     updates = []
     for line in stdout.strip().split("\n"):

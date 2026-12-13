@@ -24,13 +24,14 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
   const isDark = theme === 'dark';
   const [updates, setUpdates] = useState<UpdatePackage[]>([]);
   const [quickSearch, setQuickSearch] = useState('');
+  const [updateError, setUpdateError] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!nativeManagement) return;
     api.checkUpdates()
       .then(data => setUpdates(data.results))
-      .catch(() => {})
+      .catch(error => setUpdateError(error instanceof Error ? error.message : 'Could not check for updates.'))
       .finally(() => setLoading(false));
   }, [nativeManagement]);
 
@@ -120,6 +121,8 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
             <div className="p-3">
               {loading ? (
                 <p className={`text-sm ${secondaryText}`}>Checking for updates...</p>
+              ) : updateError ? (
+                <p role="alert" className="text-sm text-red-400">{updateError}</p>
               ) : updates.length === 0 ? (
                 <p className={`text-sm ${secondaryText}`}>System is up to date.</p>
               ) : (

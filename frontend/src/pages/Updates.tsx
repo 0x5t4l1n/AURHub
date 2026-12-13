@@ -15,18 +15,21 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
   const isDark = theme === 'dark';
   const [updates, setUpdates] = useState<UpdatePackage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [checkError, setCheckError] = useState('');
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const loadUpdates = useCallback(async () => {
+    setCheckError('');
+    setLoading(true);
     try {
       const data = await api.checkUpdates();
       setUpdates(data.results);
       setSelected(new Set(data.results.map(u => u.name)));
       onUpdatesLoaded(data.count);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to check updates');
+      setCheckError(err instanceof Error ? err.message : 'Failed to check updates');
     } finally {
       setLoading(false);
     }
@@ -194,6 +197,8 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
         <div className={`${panelClass} p-4 text-sm ${secondaryText}`}>
           Checking for updates...
         </div>
+      ) : checkError ? (
+        <div role="alert" className={panelClass + " p-3 text-red-400"}>{checkError}</div>
       ) : updates.length === 0 ? (
         <div className={panelClass}>
           <div className="p-6 text-center">
