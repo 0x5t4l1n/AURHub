@@ -17,6 +17,7 @@ depends=(
   'python-pydantic'
   'xdg-utils'
   'polkit'
+  'pacman-contrib'
 )
 optdepends=(
   'yay: Arch User Repository (AUR) helper support (recommended)'
