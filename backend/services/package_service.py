@@ -75,10 +75,10 @@ async def search_packages(query: str, source: str = "all") -> list[dict]:
 
     # Check cache first
     cached = await db.get_cached_search(query, source)
-    if cached:
+    if cached is not None:
         return cached
 
-    official_failed = False
+    source_failed = False
     results = []
 
     official = arch_catalog if CONTAINER_MODE else pacman_service
@@ -90,10 +90,13 @@ async def search_packages(query: str, source: str = "all") -> list[dict]:
             aur_service.search_packages(query),
             return_exceptions=True,
         )
+        if isinstance(pacman_results, Exception) and isinstance(aur_results, Exception):
+            raise RuntimeError("Both package search providers failed") from pacman_results
         if isinstance(pacman_results, Exception):
-            official_failed = True
+            source_failed = True
             pacman_results = []
         if isinstance(aur_results, Exception):
+            source_failed = True
             aur_results = []
         results = _merge_results(pacman_results, aur_results)
     elif source == "pacman":
@@ -102,7 +105,7 @@ async def search_packages(query: str, source: str = "all") -> list[dict]:
         results = await aur_service.search_packages(query)
 
     # Avoid caching partial results after an upstream failure.
-    if source != "all" or not official_failed:
+    if not source_failed:
         await db.set_cached_search(query, source, results)
 
     return results

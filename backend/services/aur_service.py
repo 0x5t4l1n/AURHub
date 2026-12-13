@@ -53,7 +53,9 @@ async def search_packages(query: str) -> list[dict]:
             data = response.json()
 
             if data.get("type") != "search":
-                return []
+                if len(query) < 2:
+                    return []
+                raise RuntimeError(data.get("error") or "AUR search returned an unexpected result")
 
             packages = []
             for pkg in data.get("results", []):
@@ -63,8 +65,8 @@ async def search_packages(query: str) -> list[dict]:
             packages.sort(key=lambda p: p.get("popularity", 0), reverse=True)
             return packages[:100]  # Limit results
 
-        except (httpx.HTTPError, Exception):
-            return []
+        except (httpx.HTTPError, ValueError) as exc:
+            raise RuntimeError("AUR search request failed") from exc
 
 
 async def get_package_info(name: str) -> Optional[dict]:
