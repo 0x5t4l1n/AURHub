@@ -8,7 +8,7 @@ import asyncio
 import httpx
 from container_mode import CONTAINER_MODE
 from typing import Optional
-from utils.sanitize import sanitize_package_name, sanitize_search_query
+from utils.sanitize import sanitize_package_name
 
 AUR_RPC_BASE = "https://aur.archlinux.org/rpc/v5"
 AUR_PACKAGE_URL = "https://aur.archlinux.org/packages"
@@ -38,8 +38,7 @@ async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int
 
 
 async def search_packages(query: str) -> list[dict]:
-    """Search AUR packages using the RPC API."""
-    query = sanitize_search_query(query)
+    """Search AUR packages using a query validated by the package service."""
 
     async with httpx.AsyncClient(timeout=15) as client:
         try:
