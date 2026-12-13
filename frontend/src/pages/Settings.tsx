@@ -7,6 +7,7 @@ export default function SettingsPage() {
   const isDark = theme === 'dark';
   const [health, setHealth] = useState<{ status: string; database: string; version: string } | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
+  const [cacheError, setCacheError] = useState('');
   const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
@@ -15,7 +16,14 @@ export default function SettingsPage() {
 
   const handleClearCache = async () => {
     setClearing(true);
-    try { await api.clearCache(); } catch { /* Cache clearing can be retried. */ } finally { setClearing(false); }
+    setCacheError('');
+    try {
+      await api.clearCache();
+    } catch (err) {
+      setCacheError(err instanceof Error ? err.message : 'Could not clear the package cache.');
+    } finally {
+      setClearing(false);
+    }
   };
 
   const panel = `border rounded-sm ${isDark ? 'bg-dark-panel border-dark-border' : 'bg-light-panel border-light-border'}`;
@@ -51,6 +59,7 @@ export default function SettingsPage() {
       <div className={panel}><div className={hdr}>Cache</div>
         <div className={row}><div><div className="text-sm">Package cache</div><div className={`text-xs mt-0.5 ${sec}`}>Cached metadata (TTL: 15min)</div></div>
           <button onClick={handleClearCache} disabled={clearing} className={btn}>{clearing ? 'Clearing...' : 'Clear Cache'}</button></div>
+        {cacheError && <p role="alert" className="px-3 py-2 text-sm text-red-400">{cacheError}</p>}
       </div>
 
       <div className={panel}><div className={hdr}>Appearance</div>

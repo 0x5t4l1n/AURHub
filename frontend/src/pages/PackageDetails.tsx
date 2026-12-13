@@ -17,12 +17,16 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [scanError, setScanError] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     Promise.all([
       api.getPackageInfo(packageName),
-      api.scanPackage(packageName).catch(() => null),
+      api.scanPackage(packageName).catch(err => {
+        setScanError(err instanceof Error ? err.message : 'Could not scan package.');
+        return null;
+      }),
     ])
       .then(([info, scanRes]) => {
         setPkg(info);
@@ -191,6 +195,7 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
             </div>
           )}
 
+          {scanError && <p role="alert" className="text-sm text-red-400">{scanError}</p>}
           {/* Security scan */}
           {scan && scan.scanned && (
             <div className={panel}>

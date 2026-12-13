@@ -21,17 +21,19 @@ export default function App() {
   const [previousPage, setPreviousPage] = useState<Page>('dashboard');
   const [backendStatus, setBackendStatus] = useState<'connected' | 'disconnected' | 'checking'>('checking');
   const [mode, setMode] = useState<'native' | 'container' | null>(null);
+  const [statusError, setStatusError] = useState('');
   const [installedCount, setInstalledCount] = useState(0);
   const [updatesCount, setUpdatesCount] = useState(0);
 
   const refreshStatus = useCallback(() => {
     api.health()
       .then(({ mode }) => {
+        setStatusError('');
         setMode(mode);
         setBackendStatus('connected');
         if (mode === 'native') {
-          api.listInstalled().then(data => setInstalledCount(data.count)).catch(() => {});
-          api.checkUpdates().then(data => setUpdatesCount(data.count)).catch(() => {});
+          api.listInstalled().then(data => setInstalledCount(data.count)).catch(() => setStatusError('Could not refresh package counts.'));
+          api.checkUpdates().then(data => setUpdatesCount(data.count)).catch(() => setStatusError('Could not refresh package counts.'));
         }
       })
       .catch(() => setBackendStatus('disconnected'));
@@ -91,6 +93,7 @@ export default function App() {
         <div className="flex-1 flex flex-col min-w-0">
           <Toolbar nativeManagement={nativeManagement} onNavigate={navigate} onSync={handleSync} updatesCount={updatesCount} />
           <main className="flex-1 min-h-0 overflow-hidden">
+            {statusError && <p role="alert" className="px-4 py-2 text-sm text-red-400">{statusError}</p>}
             {renderPage()}
           </main>
         </div>
