@@ -4,37 +4,14 @@ Handles all interactions with the Arch User Repository via the official RPC API
 and yay for installations.
 """
 
-import asyncio
 import httpx
 from container_mode import CONTAINER_MODE
 from typing import Optional
+from utils.subprocesses import run_command as _run_command
 from utils.sanitize import sanitize_package_name, sanitize_search_query
 
 AUR_RPC_BASE = "https://aur.archlinux.org/rpc/v5"
 AUR_PACKAGE_URL = "https://aur.archlinux.org/packages"
-
-
-async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int]:
-    """Run a shell command safely."""
-    try:
-        proc = await asyncio.create_subprocess_exec(
-            *cmd,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        stdout, stderr = await asyncio.wait_for(
-            proc.communicate(), timeout=timeout
-        )
-        return (
-            stdout.decode("utf-8", errors="replace"),
-            stderr.decode("utf-8", errors="replace"),
-            proc.returncode,
-        )
-    except asyncio.TimeoutError:
-        proc.kill()
-        return "", "Command timed out", -1
-    except Exception as e:
-        return "", str(e), -1
 
 
 async def search_packages(query: str) -> list[dict]:

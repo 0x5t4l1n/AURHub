@@ -6,6 +6,7 @@ Handles update checking and applying updates.
 from fastapi import APIRouter, Depends, HTTPException
 from api.routes.native import require_native
 from services import package_service
+from utils.subprocesses import run_command
 
 router = APIRouter(prefix="/api/updates", tags=["updates"])
 
@@ -29,21 +30,9 @@ async def check_updates():
 async def apply_updates():
     """Apply all available updates. This is a long-running operation."""
     try:
-        import asyncio
-        from utils.sanitize import sanitize_package_name
-
-        async def _run_command(cmd, timeout=600):
-            proc = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-            return stdout.decode(), stderr.decode(), proc.returncode
-
         # Run system update via yay (handles both pacman and AUR)
-        stdout, stderr, code = await _run_command(
-            ["yay", "-Syu", "--noconfirm"], timeout=600
+        stdout, stderr, code = await run_command(
+            ["yay", "-Syu", "--noconfirm"], timeout=None
         )
 
         return {
