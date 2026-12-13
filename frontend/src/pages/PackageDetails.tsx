@@ -32,6 +32,7 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [scanError, setScanError] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -214,6 +215,7 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
             </div>
           )}
 
+          {scanError && <p role="alert" className="text-sm text-red-400">{scanError}</p>}
           {/* Security scan */}
           {scan && scan.scanned && (
             <div className={panel}>
