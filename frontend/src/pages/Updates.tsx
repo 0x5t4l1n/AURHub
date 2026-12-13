@@ -16,13 +16,11 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState('');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const loadUpdates = useCallback(async () => {
     try {
       const data = await api.checkUpdates();
       setUpdates(data.results);
-      setSelected(new Set(data.results.map(u => u.name)));
       onUpdatesLoaded(data.count);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to check updates');
@@ -44,23 +42,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
       setError(err instanceof Error ? err.message : 'Update failed');
     } finally {
       setApplying(false);
-    }
-  };
-
-  const toggleSelect = (name: string) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  };
-
-  const toggleAll = () => {
-    if (selected.size === updates.length) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(updates.map(u => u.name)));
     }
   };
 
@@ -90,14 +71,6 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
         <table className="w-full text-sm">
           <thead>
             <tr className={`text-left text-xs ${secondaryText}`}>
-              <th className="px-3 py-1.5 font-medium w-8">
-                <input
-                  type="checkbox"
-                  checked={items.every(u => selected.has(u.name))}
-                  onChange={toggleAll}
-                  className="accent-arch-blue"
-                />
-              </th>
               <th className="px-3 py-1.5 font-medium">Package</th>
               <th className="px-3 py-1.5 font-medium">Current Version</th>
               <th className="px-3 py-1.5 font-medium">New Version</th>
@@ -113,16 +86,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
                     ? 'border-dark-border hover:bg-dark-hover'
                     : 'border-light-border hover:bg-light-hover'
                 }`}
-                onClick={() => toggleSelect(u.name)}
               >
-                <td className="px-3 py-1.5">
-                  <input
-                    type="checkbox"
-                    checked={selected.has(u.name)}
-                    onChange={() => toggleSelect(u.name)}
-                    className="accent-arch-blue"
-                  />
-                </td>
                 <td
                   className="px-3 py-1.5 text-arch-blue font-medium whitespace-nowrap"
                   onClick={e => { e.stopPropagation(); onSelectPackage(u.name); }}
@@ -172,11 +136,11 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
           </button>
           <button
             onClick={handleApply}
-            disabled={applying || selected.size === 0 || updates.length === 0}
+            disabled={applying || loading || updates.length === 0}
             className="px-4 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1.5"
           >
             <ArrowDownToLine size={14} />
-            {applying ? 'Upgrading...' : `Upgrade (${selected.size})`}
+            {applying ? 'Upgrading...' : 'Upgrade System'}
           </button>
         </div>
       </div>
