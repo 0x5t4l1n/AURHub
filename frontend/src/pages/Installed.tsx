@@ -38,8 +38,8 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
       setLoading(true);
       setError('');
       await loadPackages();
-    } catch {
-      // silently fail
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove package');
     } finally {
       setRemoving(null);
     }

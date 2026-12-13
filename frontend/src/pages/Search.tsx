@@ -45,8 +45,8 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
       await api.installPackage(name);
       // Refresh search
       await doSearch();
-    } catch {
-      // silently fail for demo
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to install package');
     } finally {
       setInstalling(null);
     }
