@@ -70,11 +70,22 @@ async def scan_package(name: str):
                 "risk_score": 0,
                 "findings": [],
                 "scanned": False,
+                "reason": "not_found",
                 "risk_level": "unknown",
                 "message": "PKGBUILD not found (may be a pacman package)",
             }
         result = scan_pkgbuild(name, pkgbuild)
         return result.to_dict()
+    except ConnectionError:
+        return {
+            "package_name": name,
+            "risk_score": 0,
+            "findings": [],
+            "scanned": False,
+            "reason": "network_error",
+            "risk_level": "unknown",
+            "message": "Could not fetch PKGBUILD from AUR",
+        }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
