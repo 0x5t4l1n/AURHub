@@ -41,9 +41,9 @@ async def apply_updates():
             stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
             return stdout.decode(), stderr.decode(), proc.returncode
 
-        # Run system update via yay (handles both pacman and AUR)
+        # AUR build review requires an interactive terminal.
         stdout, stderr, code = await _run_command(
-            ["yay", "-Syu", "--noconfirm"], timeout=600
+            ["pkexec", "pacman", "-Syu", "--noconfirm"], timeout=600
         )
 
         return {

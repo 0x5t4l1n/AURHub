@@ -36,7 +36,8 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
   const handleApply = async () => {
     setApplying(true);
     try {
-      await api.applyUpdates();
+      const result = await api.applyUpdates();
+      if (!result.success) throw new Error(result.message.trim() || 'Update failed');
       setLoading(true);
       setError('');
       await loadUpdates();
@@ -172,14 +173,18 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
           </button>
           <button
             onClick={handleApply}
-            disabled={applying || selected.size === 0 || updates.length === 0}
+            disabled={applying || selected.size === 0 || updates.every(update => update.source === 'aur')}
             className="px-4 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50 flex items-center gap-1.5"
           >
             <ArrowDownToLine size={14} />
-            {applying ? 'Upgrading...' : `Upgrade (${selected.size})`}
+            {applying ? 'Upgrading...' : 'Upgrade official packages'}
           </button>
         </div>
       </div>
+
+      {updates.some(update => update.source === 'aur') && (
+        <p role="status" className={secondaryText}>Review and upgrade AUR packages interactively with your AUR helper.</p>
+      )}
 
       {error && (
         <div className="px-3 py-2 text-sm border border-red-800 bg-red-900/20 text-red-400 rounded-sm">
