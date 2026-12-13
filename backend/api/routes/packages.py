@@ -3,6 +3,8 @@ Package API routes for ArchStore.
 Handles search, info, install, and remove endpoints.
 """
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from api.routes.native import require_native
 from api.request_guard import guard_package_writes
@@ -17,7 +19,7 @@ router = APIRouter(dependencies=[Depends(guard_package_writes)], prefix="/api/pa
 @router.get("/search")
 async def search_packages(
     q: str = Query(..., min_length=1, max_length=128, description="Search query"),
-    source: str = Query("all", description="Source filter: all, pacman, aur"),
+    source: Literal["all", "pacman", "aur"] = Query("all", description="Source filter: all, pacman, aur"),
 ):
     """Search packages across pacman and AUR."""
     try:
