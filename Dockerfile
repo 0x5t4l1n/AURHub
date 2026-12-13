@@ -8,7 +8,7 @@ RUN npm run build
 FROM python:3.12-slim-trixie@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/0x5t4l1n/AURHub" \
       org.opencontainers.image.title="AURHub" \
-      org.opencontainers.image.licenses="GPL-3.0-only"
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
 ENV ARCHSTORE_MODE=container \
     ARCHSTORE_DATA_DIR=/data \
     PYTHONDONTWRITEBYTECODE=1 \
