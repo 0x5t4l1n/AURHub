@@ -35,16 +35,23 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const controller = new AbortController();
     Promise.all([
-      api.getPackageInfo(packageName),
-      api.scanPackage(packageName).catch(() => null),
+      api.getPackageInfo(packageName, controller.signal),
+      api.scanPackage(packageName, controller.signal).catch(() => null),
     ])
       .then(([info, scanRes]) => {
+        if (controller.signal.aborted) return;
         setPkg(info);
         setScan(scanRes);
       })
-      .catch(err => setError(err.message || 'Failed to load package'))
-      .finally(() => setLoading(false));
+      .catch(err => {
+        if (!controller.signal.aborted) setError(err.message || 'Failed to load package');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [packageName]);
 
   const handleInstall = async () => {

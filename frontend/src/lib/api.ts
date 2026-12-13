@@ -64,11 +64,11 @@ export const api = {
   saveAURSettings: (settings: AURSettings) =>
     request<AURSettings>('/settings/aur', { method: 'PUT', body: JSON.stringify(settings) }),
   // Packages
-  searchPackages: (query: string, source = 'all') =>
-    request<SearchResult>(`/packages/search?q=${encodeURIComponent(query)}&source=${source}`),
+  searchPackages: (query: string, source = 'all', signal?: AbortSignal) =>
+    request<SearchResult>(`/packages/search?q=${encodeURIComponent(query)}&source=${encodeURIComponent(source)}`, { signal }),
 
-  getPackageInfo: (name: string) =>
-    request<Package>(`/packages/${encodeURIComponent(name)}`),
+  getPackageInfo: (name: string, signal?: AbortSignal) =>
+    request<Package>(`/packages/${encodeURIComponent(name)}`, { signal }),
 
   listInstalled: () =>
     request<InstalledResult>('/packages/installed'),
@@ -77,8 +77,8 @@ export const api = {
 
   removePackage: (name: string) => runOperation('remove', name),
 
-  scanPackage: (name: string) =>
-    request<ScanResult>(`/packages/${encodeURIComponent(name)}/scan`),
+  scanPackage: (name: string, signal?: AbortSignal) =>
+    request<ScanResult>(`/packages/${encodeURIComponent(name)}/scan`, { signal }),
 
   // Updates
   checkUpdates: () =>

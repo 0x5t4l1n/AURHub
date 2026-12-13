@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search as SearchIcon, Download } from 'lucide-react';
 import { useTheme } from '../lib/theme';
 import { api, useWriteBusy } from '../lib/api';
@@ -22,8 +22,15 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
   const [error, setError] = useState('');
   const [installing, setInstalling] = useState<string | null>(null);
 
+  const activeSearch = useRef<AbortController | null>(null);
+
+  useEffect(() => () => activeSearch.current?.abort(), []);
+
   const doSearch = async () => {
     if (!query.trim()) return;
+    activeSearch.current?.abort();
+    const controller = new AbortController();
+    activeSearch.current = controller;
     setLoading(true);
     setError('');
     setSearched(true);
@@ -31,10 +38,11 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
       const data = await api.searchPackages(query.trim(), source);
       setResults(data.results);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'Search failed');
       setResults([]);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   };
 
