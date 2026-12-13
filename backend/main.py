@@ -1,5 +1,5 @@
 """
-ArchStore Backend — Main Application
+AURHub Backend — Main Application
 A lightweight package store API for Arch Linux.
 """
 
@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI):
     app.state.write_token = secrets.token_urlsafe(32)
     await db.connect()
     print("✓ Database connected")
-    print("✓ ArchStore backend ready")
+    print("✓ AURHub backend ready")
     yield
     # Shutdown
     await jobs.shutdown()
@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="ArchStore API",
+    title="AURHub API",
     description="A lightweight package store API for Arch Linux combining pacman and AUR.",
     version=__version__,
     lifespan=lifespan,

@@ -49,7 +49,7 @@ export default function Sidebar({ nativeManagement, activePage, onNavigate }: Si
         }`}
       >
         <Package size={18} className="text-arch-blue" />
-        <span>ArchStore</span>
+        <span>AURHub</span>
       </div>
 
       {/* Navigation */}

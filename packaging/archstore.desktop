@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=ArchStore
+Name=AURHub
 Comment=Classic Arch Linux package manager client combining pacman and AUR
 Exec=archstore
 Icon=archstore
