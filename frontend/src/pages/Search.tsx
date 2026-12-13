@@ -28,10 +28,7 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
     setSearched(true);
     try {
       const data = await api.searchPackages(query.trim(), source);
-      const sorted = [...data.results];
-      if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
-      else if (sort === 'repo') sorted.sort((a, b) => a.repository.localeCompare(b.repository));
-      setResults(sorted);
+      setResults(data.results);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed');
       setResults([]);
@@ -52,6 +49,11 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
       setInstalling(null);
     }
   };
+
+  const sortedResults = [...results].sort((a, b) => {
+    if (sort === 'repo') return a.repository.localeCompare(b.repository);
+    return a.name.localeCompare(b.name);
+  });
 
   const panelClass = `border rounded-sm ${
     isDark ? 'bg-dark-panel border-dark-border' : 'bg-light-panel border-light-border'
@@ -160,7 +162,7 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {results.map(pkg => (
+                  {sortedResults.map(pkg => (
                     <tr
                       key={`${pkg.name}-${pkg.source}`}
                       className={`border-t cursor-pointer ${
