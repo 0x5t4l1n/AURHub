@@ -50,7 +50,7 @@ pkgver() {
 
 prepare() {
   cd "$srcdir/$_pkgname/frontend"
-  npm ci || npm install
+  npm ci
 }
 
 build() {
