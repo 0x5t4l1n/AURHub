@@ -70,6 +70,9 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
     if (!window.confirm(`Remove ${packageName} from this system?`)) return;
     setActionLoading(true);
     try {
+      const { packages } = await api.previewRemoval(packageName);
+      if (!packages.length) throw new Error('No removal targets were returned.');
+      if (!window.confirm(`Remove the following packages?\n\n${packages.join('\n')}`)) return;
       await api.removePackage(packageName);
       const info = await api.getPackageInfo(packageName);
       setPkg(info);

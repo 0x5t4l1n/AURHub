@@ -37,6 +37,9 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
     if (!window.confirm(`Remove ${name} from this system?`)) return;
     setRemoving(name);
     try {
+      const { packages } = await api.previewRemoval(name);
+      if (!packages.length) throw new Error('No removal targets were returned.');
+      if (!window.confirm(`Remove the following packages?\n\n${packages.join('\n')}`)) return;
       await api.removePackage(name);
       setLoading(true);
       setError('');
