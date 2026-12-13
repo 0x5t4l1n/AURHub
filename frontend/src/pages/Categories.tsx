@@ -12,9 +12,11 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../lib/theme';
 import { api } from '../lib/api';
-import type { Package } from '../types';
+import type { Category, Package } from '../types';
 
 interface CategoriesProps {
+  categories: Category[] | null;
+  categoryError: string;
   onSelectPackage: (name: string) => void;
 }
 
@@ -29,18 +31,7 @@ const categoryIcons: Record<string, typeof Code2> = {
   Security: ShieldCheck,
 };
 
-const defaultCategories = [
-  { name: 'Development', description: 'Programming tools, compilers, IDEs, and libraries' },
-  { name: 'System', description: 'System utilities, shells, and administration tools' },
-  { name: 'Network', description: 'Network tools, browsers, and communication' },
-  { name: 'Multimedia', description: 'Audio, video, and image applications' },
-  { name: 'Games', description: 'Games and entertainment software' },
-  { name: 'Desktop', description: 'Desktop environments, window managers, and themes' },
-  { name: 'Fonts', description: 'Font packages and typefaces' },
-  { name: 'Security', description: 'Security tools, encryption, and firewalls' },
-];
-
-export default function Categories({ onSelectPackage }: CategoriesProps) {
+export default function Categories({ categories, categoryError, onSelectPackage }: CategoriesProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
@@ -69,8 +60,9 @@ export default function Categories({ onSelectPackage }: CategoriesProps) {
       </h1>
 
       {/* Category grid */}
+      {!categories && <p role="status" className="px-3 py-2 text-sm">{categoryError || 'Loading categories…'}</p>}
       <div className="grid grid-cols-4 gap-3">
-        {defaultCategories.map(cat => {
+        {categories?.map(cat => {
           const Icon = categoryIcons[cat.name] || Code2;
           const active = activeCategory === cat.name;
           return (

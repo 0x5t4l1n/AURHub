@@ -9,15 +9,17 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../lib/theme';
 import { api } from '../lib/api';
-import type { Page, UpdatePackage } from '../types';
+import type { Category, Page, UpdatePackage } from '../types';
 
 interface DashboardProps {
+  categories: Category[] | null;
+  categoryError: string;
   nativeManagement: boolean;
   onNavigate: (page: Page) => void;
   onSelectPackage: (name: string) => void;
 }
 
-export default function Dashboard({ nativeManagement, onNavigate, onSelectPackage }: DashboardProps) {
+export default function Dashboard({ categories, categoryError, nativeManagement, onNavigate, onSelectPackage }: DashboardProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [updates, setUpdates] = useState<UpdatePackage[]>([]);
@@ -48,15 +50,6 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
     { name: 'docker', desc: 'Container runtime environment', repo: 'extra' },
     { name: 'nodejs', desc: 'Evented I/O for V8 javascript', repo: 'extra' },
     { name: 'python', desc: 'High-level programming language', repo: 'extra' },
-  ];
-
-  const categories = [
-    { name: 'Development', icon: '⌨' },
-    { name: 'System', icon: '⚙' },
-    { name: 'Network', icon: '🌐' },
-    { name: 'Multimedia', icon: '🎵' },
-    { name: 'Games', icon: '🎮' },
-    { name: 'Desktop', icon: '🖥' },
   ];
 
   const recentActivity = [
@@ -279,8 +272,9 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
             View All <ChevronRight size={12} />
           </button>
         </div>
+      {!categories && <p role="status" className="px-3 py-2 text-sm">{categoryError || 'Loading categories…'}</p>}
         <div className="p-3 grid grid-cols-6 gap-2">
-          {categories.map(cat => (
+          {categories?.map(cat => (
             <button
               key={cat.name}
               onClick={() => onNavigate('categories')}
@@ -290,7 +284,6 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
                   : 'border-light-border hover:bg-light-hover text-light-text'
               }`}
             >
-              <span>{cat.icon}</span>
               {cat.name}
             </button>
           ))}
