@@ -4,6 +4,7 @@ Analyzes PKGBUILD files for suspicious or dangerous patterns.
 """
 
 import re
+import shlex
 from dataclasses import dataclass, field
 
 @dataclass
@@ -88,9 +89,67 @@ INFO_PATTERNS = [
     (r'source=\(', "Source file declarations"),
     (r'makedepends=', "Build dependencies declared"),
     (r'depends=', "Runtime dependencies declared"),
-    (r'sha256sums=|sha512sums=|md5sums=', "Checksum verification present"),
     (r'check\(\)', "Check function present (good practice)"),
 ]
+
+
+def _read_source_arrays(content: str) -> dict[str, list[str]]:
+    arrays = {}
+    pattern = r"^\s*((?:source|sha256sums|sha512sums|b2sums)(?:_[A-Za-z0-9_]+)?)=\((.*?)\)"
+    for name, values in re.findall(pattern, content, re.MULTILINE | re.DOTALL):
+        try:
+            arrays[name] = shlex.split(values, comments=True)
+        except ValueError:
+            continue
+    return arrays
+
+
+def _add_verification_findings(result: ScanResult, content: str):
+    arrays = _read_source_arrays(content)
+    algorithms = ("sha256sums", "sha512sums", "b2sums")
+    has_checksums = any(
+        value != "SKIP"
+        for key, values in arrays.items()
+        if key.split("_", 1)[0] in algorithms
+        for value in values
+    )
+    has_non_vcs_source = any(
+        not value.split("::", 1)[-1].startswith(("git+", "hg+", "svn+", "bzr+", "fossil+"))
+        for key, values in arrays.items() if key == "source" or key.startswith("source_")
+        for value in values
+    )
+    has_sources = any(values for key, values in arrays.items() if key == "source" or key.startswith("source_"))
+    if not has_checksums and (not has_sources or has_non_vcs_source):
+        result.findings.append(ScanFinding(
+            severity="warning",
+            category="missing_verification",
+            description="No strong checksum verification (sha256/sha512/b2) found",
+        ))
+        result.risk_score += 10
+
+    for key, sources in arrays.items():
+        if key != "source" and not key.startswith("source_"):
+            continue
+        suffix = key.removeprefix("source")
+        checksums = [arrays.get(algorithm + suffix, []) for algorithm in algorithms]
+        for index, source in enumerate(sources):
+            location = source.split("::", 1)[-1]
+            uses_vcs = location.startswith(("git+", "hg+", "svn+", "bzr+", "fossil+"))
+            verified = any(index < len(entries) and entries[index] != "SKIP" for entries in checksums)
+            if not uses_vcs and not verified:
+                result.findings.append(ScanFinding(
+                    severity="warning",
+                    category="unverified_source",
+                    description=f"Source entry {index + 1} in {key} has no strong checksum",
+                ))
+                result.risk_score += 5
+            if location.startswith("http://") or "+http://" in location:
+                result.findings.append(ScanFinding(
+                    severity="warning",
+                    category="insecure_transport",
+                    description=f"Source entry {index + 1} in {key} uses HTTP",
+                ))
+                result.risk_score += 5
 
 
 def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
@@ -152,14 +211,7 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
                     line_content=stripped[:200],
                 ))
 
-    # Check for missing checksums (security concern)
-    if not re.search(r'(sha256sums|sha512sums|b2sums)=', content):
-        result.findings.append(ScanFinding(
-            severity="warning",
-            category="missing_verification",
-            description="No strong checksum verification (sha256/sha512/b2) found",
-        ))
-        result.risk_score += 10
+    _add_verification_findings(result, content)
 
     # Check for missing check() function
     if "check()" not in content:
