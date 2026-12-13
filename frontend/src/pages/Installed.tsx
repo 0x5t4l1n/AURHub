@@ -32,14 +32,15 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
   useEffect(() => { void Promise.resolve().then(loadPackages); }, [loadPackages]);
 
   const handleRemove = async (name: string) => {
+    if (!window.confirm(`Remove ${name} from this system?`)) return;
     setRemoving(name);
     try {
       await api.removePackage(name);
       setLoading(true);
       setError('');
       await loadPackages();
-    } catch {
-      // silently fail
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove package');
     } finally {
       setRemoving(null);
     }

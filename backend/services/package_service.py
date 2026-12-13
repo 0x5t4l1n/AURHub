@@ -152,9 +152,19 @@ async def install_package(name: str) -> dict:
     return await aur_service.install_package(name)
 
 
+PROTECTED_PACKAGES = frozenset({
+    "base", "glibc", "systemd", "linux", "linux-lts", "linux-zen", "linux-hardened",
+    "pacman", "sudo", "polkit", "networkmanager", "python", "python-fastapi",
+    "python-httpx", "python-aiosqlite", "python-pydantic", "uvicorn", "xdg-utils",
+    "archstore", "archstore-git",
+})
+
+
 async def remove_package(name: str) -> dict:
     """Remove an installed package."""
     name = sanitize_package_name(name)
+    if name in PROTECTED_PACKAGES:
+        raise ValueError(f"{name} is protected from removal through AURHub")
     return await pacman_service.remove_package(name)
 
 
