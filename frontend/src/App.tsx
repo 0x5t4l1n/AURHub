@@ -12,7 +12,7 @@ import Updates from './pages/Updates';
 import Categories from './pages/Categories';
 import SettingsPage from './pages/Settings';
 import PackageDetails from './pages/PackageDetails';
-import type { Page } from './types';
+import type { Category, Page } from './types';
 
 export default function App() {
   const { theme } = useTheme();
@@ -24,6 +24,8 @@ export default function App() {
   const [backendStatus, setBackendStatus] = useState<'connected' | 'disconnected' | 'checking'>('checking');
   const [mode, setMode] = useState<'native' | 'container' | null>(null);
   const [installedCount, setInstalledCount] = useState(0);
+  const [categories, setCategories] = useState<Category[] | null>(null);
+  const [categoryError, setCategoryError] = useState('');
   const [updatesCount, setUpdatesCount] = useState(0);
 
   const refreshStatus = useCallback(() => {
@@ -40,6 +42,14 @@ export default function App() {
   }, []);
 
   useEffect(() => { refreshStatus(); }, [refreshStatus]);
+
+  useEffect(() => {
+    let active = true;
+    api.listCategories()
+      .then(data => { if (active) setCategories(data.results); })
+      .catch(() => { if (active) setCategoryError('Could not load categories.'); });
+    return () => { active = false; };
+  }, []);
 
   const handleSync = () => {
     setBackendStatus('checking');
@@ -83,7 +93,7 @@ export default function App() {
       case 'updates':
         return <Updates onSelectPackage={selectPackage} onUpdatesLoaded={setUpdatesCount} />;
       case 'categories':
-        return <Categories onSelectPackage={selectPackage} />;
+        return <Categories categories={categories} categoryError={categoryError} onSelectPackage={selectPackage} />;
       case 'settings':
         return <SettingsPage />;
       default:
