@@ -42,7 +42,7 @@ class ApiFallbackTests(IsolatedAsyncioTestCase):
 
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=main_mod.app),
-                base_url="http://test",
+                base_url="http://localhost",
             ) as client:
                 res_unknown_api = await client.get("/api/package/git")
                 self.assertEqual(res_unknown_api.status_code, 404)

@@ -5,6 +5,7 @@ Handles update checking and applying updates.
 
 from fastapi import APIRouter, Depends, HTTPException
 from api.routes.native import require_native
+from api.request_guard import require_write_access
 from services import package_service
 
 router = APIRouter(prefix="/api/updates", tags=["updates"])
@@ -25,7 +26,7 @@ async def check_updates():
         raise HTTPException(status_code=500, detail=f"Update check failed: {str(e)}")
 
 
-@router.post("/apply", dependencies=[Depends(require_native)])
+@router.post("/apply", dependencies=[Depends(require_write_access)])
 async def apply_updates():
     """Apply all available updates. This is a long-running operation."""
     try:

@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 export default function SettingsPage() {
   const { theme, toggle } = useTheme();
   const isDark = theme === 'dark';
-  const [health, setHealth] = useState<{ status: string; database: string; version: string } | null>(null);
+  const [health, setHealth] = useState<{ status: string; database: string; version: string; mode: 'native' | 'container' } | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
   const [clearing, setClearing] = useState(false);
 
@@ -48,10 +48,10 @@ export default function SettingsPage() {
           <select className={sel} defaultValue="6h"><option value="1h">Every hour</option><option value="6h">Every 6 hours</option><option value="24h">Daily</option><option value="never">Never</option></select></div>
       </div>
 
-      <div className={panel}><div className={hdr}>Cache</div>
+      {health?.mode === 'native' && <div className={panel}><div className={hdr}>Cache</div>
         <div className={row}><div><div className="text-sm">Package cache</div><div className={`text-xs mt-0.5 ${sec}`}>Cached metadata (TTL: 15min)</div></div>
           <button onClick={handleClearCache} disabled={clearing} className={btn}>{clearing ? 'Clearing...' : 'Clear Cache'}</button></div>
-      </div>
+      </div>}
 
       <div className={panel}><div className={hdr}>Appearance</div>
         <div className={row}><div><div className="text-sm">Theme</div><div className={`text-xs mt-0.5 ${sec}`}>Current: {theme}</div></div>

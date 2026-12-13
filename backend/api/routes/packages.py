@@ -5,6 +5,7 @@ Handles search, info, install, and remove endpoints.
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from api.routes.native import require_native
+from api.request_guard import require_write_access
 from services import package_service, aur_service
 from scanner.security import scan_pkgbuild
 from utils.sanitize import sanitize_package_name, sanitize_search_query
@@ -76,7 +77,7 @@ async def scan_package(name: str):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/{name}/install", dependencies=[Depends(require_native)])
+@router.post("/{name}/install", dependencies=[Depends(require_write_access)])
 async def install_package(name: str):
     """Install a package."""
     try:
@@ -93,7 +94,7 @@ async def install_package(name: str):
         raise HTTPException(status_code=500, detail=f"Install failed: {str(e)}")
 
 
-@router.post("/{name}/remove", dependencies=[Depends(require_native)])
+@router.post("/{name}/remove", dependencies=[Depends(require_write_access)])
 async def remove_package(name: str):
     """Remove an installed package."""
     try:

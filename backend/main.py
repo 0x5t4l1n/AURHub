@@ -3,6 +3,7 @@ ArchStore Backend — Main Application
 A lightweight package store API for Arch Linux.
 """
 
+import secrets
 import sys
 import os
 from pathlib import Path
@@ -11,19 +12,23 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from database.db import db
 from container_mode import CONTAINER_MODE
 from api.routes import packages, updates, categories
+from api.routes.native import require_native
+from api.request_guard import DEV_ORIGINS, LOCAL_HOSTS, require_local_origin, require_write_access
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifecycle: startup and shutdown."""
     # Startup
+    app.state.write_token = secrets.token_urlsafe(32)
     await db.connect()
     print("✓ Database connected")
     print("✓ ArchStore backend ready")
@@ -43,15 +48,14 @@ app = FastAPI(
 # CORS — allow frontend dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-    ],
+    allow_origins=DEV_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+if not CONTAINER_MODE:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL_HOSTS), www_redirect=False)
 
 # Mount route modules
 app.include_router(packages.router)
@@ -70,7 +74,17 @@ async def health():
     }
 
 
-@app.post("/api/cache/clear")
+@app.get("/api/write-token", dependencies=[Depends(require_native), Depends(require_local_origin)])
+async def write_token(request: Request):
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        {"token": request.app.state.write_token},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/cache/clear", dependencies=[Depends(require_write_access)])
 async def clear_cache():
     """Clear all cached data."""
     await db.clear_cache()
