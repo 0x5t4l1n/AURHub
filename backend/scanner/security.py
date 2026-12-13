@@ -60,8 +60,6 @@ CRITICAL_PATTERNS = [
     (r'wget\s+.*\|\s*(ba)?sh', "Remote code execution via wget pipe to shell"),
     (r'curl\s+.*\|\s*python', "Remote code execution via curl pipe to python"),
     (r'eval\s*\$\(', "Dynamic code evaluation with command substitution"),
-    (r'base64\s+(-d|--decode)', "Base64 decoding (possible obfuscation)"),
-    (r'\\x[0-9a-fA-F]{2}', "Hex-encoded characters (possible obfuscation)"),
     (r'rm\s+-rf\s+(/\s|/\*|/home|/etc|/usr|/var)', "Dangerous recursive deletion of system paths"),
     (r'chmod\s+[0-7]*777', "Setting world-writable permissions"),
     (r'chmod\s+\+s', "Setting SUID/SGID bit"),
@@ -86,10 +84,10 @@ WARNING_PATTERNS = [
 
 INFO_PATTERNS = [
     (r'source=\(', "Source file declarations"),
-    (r'makedepends=', "Build dependencies declared"),
-    (r'depends=', "Runtime dependencies declared"),
+    (r'^makedepends=', "Build dependencies declared"),
+    (r'^depends=', "Runtime dependencies declared"),
     (r'sha256sums=|sha512sums=|md5sums=', "Checksum verification present"),
-    (r'check\(\)', "Check function present (good practice)"),
+    (r'^(?:function\s+)?check\s*\(\s*\)\s*(?:\{|$)', "Check function present (good practice)"),
 ]
 
 
@@ -111,6 +109,8 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
 
     lines = content.split("\n")
 
+    seen_patterns = set()
+    has_check = False
     for i, line in enumerate(lines, 1):
         stripped = line.strip()
         # Skip comments
@@ -119,7 +119,8 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
 
         # Check critical patterns
         for pattern, description in CRITICAL_PATTERNS:
-            if re.search(pattern, stripped, re.IGNORECASE):
+            if pattern not in seen_patterns and re.search(pattern, stripped, re.IGNORECASE):
+                seen_patterns.add(pattern)
                 result.findings.append(ScanFinding(
                     severity="critical",
                     category="dangerous_command",
@@ -131,7 +132,8 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
 
         # Check warning patterns
         for pattern, description in WARNING_PATTERNS:
-            if re.search(pattern, stripped, re.IGNORECASE):
+            if pattern not in seen_patterns and re.search(pattern, stripped, re.IGNORECASE):
+                seen_patterns.add(pattern)
                 result.findings.append(ScanFinding(
                     severity="warning",
                     category="suspicious_command",
@@ -141,9 +143,13 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
                 ))
                 result.risk_score += 5
 
+        if re.match(r"^(?:function\s+)?check\s*\(\s*\)\s*(?:\{|$)", stripped):
+            has_check = True
+
         # Check info patterns
         for pattern, description in INFO_PATTERNS:
-            if re.search(pattern, stripped, re.IGNORECASE):
+            if pattern not in seen_patterns and re.search(pattern, stripped, re.IGNORECASE):
+                seen_patterns.add(pattern)
                 result.findings.append(ScanFinding(
                     severity="info",
                     category="metadata",
@@ -162,7 +168,7 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
         result.risk_score += 10
 
     # Check for missing check() function
-    if "check()" not in content:
+    if not has_check:
         result.findings.append(ScanFinding(
             severity="info",
             category="best_practice",
