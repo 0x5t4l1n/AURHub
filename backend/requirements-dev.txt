@@ -1,2 +1,2 @@
 -r requirements.txt
-coverage==7.6.12
+coverage==7.13.4
