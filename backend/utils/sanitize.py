@@ -28,7 +28,7 @@ def sanitize_package_name(name: str) -> str:
     if len(name) > MAX_PACKAGE_NAME_LENGTH:
         raise ValueError(f"Package name too long (max {MAX_PACKAGE_NAME_LENGTH} chars)")
 
-    if not PACKAGE_NAME_PATTERN.match(name):
+    if name.startswith("-") or not PACKAGE_NAME_PATTERN.fullmatch(name):
         raise ValueError(
             f"Invalid package name '{name}'. "
             "Only letters, digits, @, ., _, +, - are allowed."
