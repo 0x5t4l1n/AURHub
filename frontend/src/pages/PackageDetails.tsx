@@ -4,6 +4,20 @@ import { useTheme } from '../lib/theme';
 import { api, useWriteBusy } from '../lib/api';
 import type { Package, ScanResult } from '../types';
 
+const riskColors: Partial<Record<string, string>> = {
+  critical: 'bg-red-900/30 text-red-400',
+  warning: 'bg-yellow-900/30 text-yellow-400',
+  low: 'bg-green-900/30 text-green-400',
+  safe: 'bg-green-900/30 text-green-400',
+  unknown: 'bg-gray-500/20 text-gray-500',
+};
+
+const findingColors: Partial<Record<string, string>> = {
+  critical: 'text-red-400',
+  warning: 'text-yellow-400',
+  info: 'text-sky-500',
+};
+
 interface PackageDetailsProps {
   packageName: string;
   nativeManagement: boolean;
@@ -201,9 +215,7 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
               <div className={row}>
                 <span className={sec}>Risk Level</span>
                 <span className={`text-xs px-1.5 py-0.5 rounded-sm font-medium ${
-                  scan.risk_level === 'low' ? 'bg-green-900/30 text-green-400'
-                    : scan.risk_level === 'medium' ? 'bg-yellow-900/30 text-yellow-400'
-                      : 'bg-red-900/30 text-red-400'
+                  riskColors[scan.risk_level] ?? riskColors.unknown
                 }`}>{scan.risk_level}</span>
               </div>
               <div className={row}><span className={sec}>Risk Score</span><span className="text-xs">{scan.risk_score}/100</span></div>
@@ -212,7 +224,7 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
                   <p className={`text-xs font-medium mb-1 ${sec}`}>Findings:</p>
                   {scan.findings.map((f, i) => (
                     <div key={i} className={`text-xs py-1 border-t ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-                      <span className={`font-medium ${f.severity === 'high' ? 'text-red-400' : f.severity === 'medium' ? 'text-yellow-400' : 'text-green-400'}`}>
+                      <span className={`font-medium ${findingColors[f.severity] ?? 'text-gray-500'}`}>
                         [{f.severity}]
                       </span>{' '}
                       {f.description}
