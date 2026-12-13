@@ -18,9 +18,9 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const loadUpdates = useCallback(async () => {
+  const loadUpdates = useCallback(async (force = false) => {
     try {
-      const data = await api.checkUpdates();
+      const data = await api.checkUpdates(force);
       setUpdates(data.results);
       setSelected(new Set(data.results.map(u => u.name)));
       onUpdatesLoaded(data.count);
@@ -31,7 +31,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
     }
   }, [onUpdatesLoaded]);
 
-  useEffect(() => { void Promise.resolve().then(loadUpdates); }, [loadUpdates]);
+  useEffect(() => { void Promise.resolve().then(() => loadUpdates()); }, [loadUpdates]);
 
   const handleApply = async () => {
     setApplying(true);
@@ -39,7 +39,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
       await api.applyUpdates();
       setLoading(true);
       setError('');
-      await loadUpdates();
+      await loadUpdates(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Update failed');
     } finally {
@@ -160,7 +160,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
         </h1>
         <div className="flex gap-2">
           <button
-            onClick={loadUpdates}
+            onClick={() => { void loadUpdates(true); }}
             disabled={loading}
             className={`px-3 py-1.5 text-sm border rounded-sm ${
               isDark

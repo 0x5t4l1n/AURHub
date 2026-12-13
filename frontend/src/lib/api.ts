@@ -22,6 +22,24 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+const updateCheckTtl = 120_000;
+let cachedUpdates: { data: UpdatesResult; expires: number } | undefined;
+let updateCheck: Promise<UpdatesResult> | undefined;
+
+function checkUpdates(force = false): Promise<UpdatesResult> {
+  if (updateCheck) return updateCheck;
+  if (!force && cachedUpdates && cachedUpdates.expires > Date.now()) {
+    return Promise.resolve(cachedUpdates.data);
+  }
+  updateCheck = request<UpdatesResult>(`/updates/check?refresh=${force}`)
+    .then(data => {
+      cachedUpdates = { data, expires: Date.now() + updateCheckTtl };
+      return data;
+    })
+    .finally(() => { updateCheck = undefined; });
+  return updateCheck;
+}
+
 export const api = {
   // Packages
   searchPackages: (query: string, source = 'all') =>
@@ -43,8 +61,7 @@ export const api = {
     request<ScanResult>(`/packages/${encodeURIComponent(name)}/scan`),
 
   // Updates
-  checkUpdates: () =>
-    request<UpdatesResult>('/updates/check'),
+  checkUpdates,
 
   applyUpdates: () =>
     request<{ success: boolean; message: string }>('/updates/apply', { method: 'POST' }),
