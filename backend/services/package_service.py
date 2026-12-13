@@ -65,7 +65,7 @@ CATEGORIES = {
 }
 
 
-async def search_packages(query: str, source: str = "all") -> list[dict]:
+async def search_packages(query: str, source: str = "all", *, warnings: list[str] | None = None) -> list[dict]:
     """
     Search packages from pacman, AUR, or both.
     Results are deduplicated, merged, and ranked.

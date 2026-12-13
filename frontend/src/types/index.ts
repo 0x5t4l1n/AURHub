@@ -48,6 +48,7 @@ export interface SearchResult {
   count: number;
   query: string;
   source: string;
+  warnings?: string[];
 }
 
 export interface InstalledResult {

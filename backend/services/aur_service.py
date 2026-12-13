@@ -67,6 +67,10 @@ async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int
         return "", str(e), -1
 
 
+class AURSearchRejected(ValueError):
+    """The AUR RPC did not accept the requested search term."""
+
+
 async def search_packages(query: str) -> list[dict]:
     """Search AUR packages using a query validated by the package service."""
 
@@ -79,6 +83,8 @@ async def search_packages(query: str) -> list[dict]:
             response.raise_for_status()
             data = response.json()
 
+            if data.get("type") == "error":
+                raise AURSearchRejected(data.get("error") or "AUR rejected this query.")
             if data.get("type") != "search":
                 if len(query) < 2:
                     return []

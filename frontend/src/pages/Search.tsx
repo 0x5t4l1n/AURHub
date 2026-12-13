@@ -24,6 +24,7 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [searched, setSearched] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [installing, setInstalling] = useState<string | null>(null);
 
@@ -39,6 +40,7 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
     setLoading(true);
     setError('');
     setSearched(true);
+    setWarnings([]);
     try {
       const data = await api.searchPackages(query.trim(), source);
       setResults(data.results);
@@ -148,7 +150,9 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
         </div>
       )}
 
-      {searched && (
+      {warnings.map(warning => <p role="status" key={warning} className={secondaryText}>{warning}</p>)}
+
+      {searched && !error && (
         <div className={panelClass}>
           <div className={`px-3 py-2 border-b flex items-center justify-between ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
             <span className={`text-sm font-medium ${isDark ? 'text-dark-text' : 'text-light-text'}`}>
