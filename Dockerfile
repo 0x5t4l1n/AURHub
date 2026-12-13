@@ -16,7 +16,7 @@ ENV ARCHSTORE_MODE=container \
 WORKDIR /app/backend
 COPY backend/requirements.txt /tmp/requirements.txt
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade libssl3t64 libzstd1 openssl openssl-provider-legacy \
+    && apt-get install -y --no-install-recommends --only-upgrade libc-bin libc6 libssl3t64 libzstd1 openssl openssl-provider-legacy \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir -r /tmp/requirements.txt \
     && python -m pip uninstall --yes pip \
