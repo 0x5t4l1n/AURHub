@@ -93,18 +93,19 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
         <table className="w-full text-sm">
           <thead>
             <tr className={`text-left text-xs ${secondaryText}`}>
-              <th className="px-3 py-1.5 font-medium w-8">
+              <th scope="col" className="px-3 py-1.5 font-medium w-8">
                 <input
                   type="checkbox"
+                  aria-label={`Select all ${title.toLowerCase()}`}
                   checked={items.every(u => selected.has(u.name))}
                   onChange={() => toggleGroup(items)}
                   className="accent-arch-blue"
                 />
               </th>
-              <th className="px-3 py-1.5 font-medium">Package</th>
-              <th className="px-3 py-1.5 font-medium">Current Version</th>
-              <th className="px-3 py-1.5 font-medium">New Version</th>
-              <th className="px-3 py-1.5 font-medium">Source</th>
+              <th scope="col" className="px-3 py-1.5 font-medium">Package</th>
+              <th scope="col" className="px-3 py-1.5 font-medium">Current Version</th>
+              <th scope="col" className="px-3 py-1.5 font-medium">New Version</th>
+              <th scope="col" className="px-3 py-1.5 font-medium">Source</th>
             </tr>
           </thead>
           <tbody>
@@ -120,6 +121,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
                 <td className="px-3 py-1.5">
                   <input
                     type="checkbox"
+                    aria-label={`Select ${u.name}`}
                     checked={selected.has(u.name)}
                     onClick={event => event.stopPropagation()}
                     onChange={() => toggleSelect(u.name)}
@@ -185,7 +187,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
       </div>
 
       {error && (
-        <div className="px-3 py-2 text-sm border border-red-800 bg-red-900/20 text-red-400 rounded-sm">
+        <div role="alert" className="px-3 py-2 text-sm border border-red-800 bg-red-900/20 text-red-400 rounded-sm">
           {error}
         </div>
       )}

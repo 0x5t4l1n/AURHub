@@ -110,3 +110,8 @@ button {
 input, select {
   font-family: inherit;
 }
+
+:focus-visible {
+  outline: 2px solid var(--color-arch-blue);
+  outline-offset: 2px;
+}

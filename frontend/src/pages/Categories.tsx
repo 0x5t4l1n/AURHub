@@ -117,10 +117,10 @@ export default function Categories({ categories, categoryError, onSelectPackage 
             <table className="w-full text-sm">
               <thead>
                 <tr className={`text-left text-xs ${secondaryText}`}>
-                  <th className="px-3 py-1.5 font-medium">Package</th>
-                  <th className="px-3 py-1.5 font-medium">Description</th>
-                  <th className="px-3 py-1.5 font-medium">Version</th>
-                  <th className="px-3 py-1.5 font-medium">Status</th>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Package</th>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Description</th>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Version</th>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Status</th>
                 </tr>
               </thead>
               <tbody>

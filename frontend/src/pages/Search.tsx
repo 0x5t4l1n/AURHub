@@ -94,10 +94,10 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
         </div>
         <div className="p-3 flex gap-2 items-end flex-wrap">
           <div className="flex-1 min-w-[250px]">
-            <label className={`block text-xs mb-1 ${secondaryText}`}>Package Name</label>
+            <label htmlFor="package-query" className={`block text-xs mb-1 ${secondaryText}`}>Package Name</label>
             <div className="relative">
               <SearchIcon size={14} className={`absolute left-2.5 top-1/2 -translate-y-1/2 ${secondaryText}`} />
-              <input
+              <input id="package-query"
                 type="text"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
@@ -118,8 +118,8 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
           </div>
 
           <div>
-            <label className={`block text-xs mb-1 ${secondaryText}`}>Sort By</label>
-            <select value={sort} onChange={e => setSort(e.target.value)} className={selectClass}>
+            <label htmlFor="package-sort" className={`block text-xs mb-1 ${secondaryText}`}>Sort By</label>
+            <select id="package-sort" value={sort} onChange={e => setSort(e.target.value)} className={selectClass}>
               <option value="name">Name</option>
               <option value="repo">Repository</option>
             </select>
@@ -137,7 +137,7 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
 
       {/* Results */}
       {error && (
-        <div className="px-3 py-2 text-sm border border-red-800 bg-red-900/20 text-red-400 rounded-sm">
+        <div role="alert" className="px-3 py-2 text-sm border border-red-800 bg-red-900/20 text-red-400 rounded-sm">
           {error}
         </div>
       )}
@@ -162,12 +162,12 @@ export default function SearchPage({ initialQuery, onSelectPackage }: SearchProp
               <table className="w-full text-sm">
                 <thead>
                   <tr className={`text-left text-xs ${secondaryText}`}>
-                    <th className="px-3 py-1.5 font-medium">Package</th>
-                    <th className="px-3 py-1.5 font-medium">Description</th>
-                    <th className="px-3 py-1.5 font-medium">Repository</th>
-                    <th className="px-3 py-1.5 font-medium">Version</th>
-                    <th className="px-3 py-1.5 font-medium">Status</th>
-                    <th className="px-3 py-1.5 font-medium w-24"></th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">Package</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">Description</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">Repository</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">Version</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">Status</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium w-24"></th>
                   </tr>
                 </thead>
                 <tbody>
