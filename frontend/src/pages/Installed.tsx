@@ -107,7 +107,7 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
 
       {/* Error */}
       {error && (
-        <div className="px-3 py-2 text-sm border border-red-800 bg-red-900/20 text-red-400 rounded-sm">
+        <div role="alert" className="px-3 py-2 text-sm border border-red-800 bg-red-900/20 text-red-400 rounded-sm">
           {error}
         </div>
       )}
@@ -125,11 +125,11 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
             <table className="w-full text-sm">
               <thead>
                 <tr className={`text-left text-xs ${secondaryText}`}>
-                  <th className="px-3 py-1.5 font-medium">Package</th>
-                  <th className="px-3 py-1.5 font-medium">Description</th>
-                  <th className="px-3 py-1.5 font-medium">Version</th>
-                  <th className="px-3 py-1.5 font-medium">Source</th>
-                  <th className="px-3 py-1.5 font-medium w-28"></th>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Package</th>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Description</th>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Version</th>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Source</th>
+                  <th scope="col" className="px-3 py-1.5 font-medium w-28"></th>
                 </tr>
               </thead>
               <tbody>

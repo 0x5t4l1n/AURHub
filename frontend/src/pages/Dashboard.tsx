@@ -132,10 +132,10 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
                 <table className="w-full text-sm">
                   <thead>
                     <tr className={`text-left text-xs ${secondaryText}`}>
-                      <th className="pb-1 font-medium">Package</th>
-                      <th className="pb-1 font-medium">Current</th>
-                      <th className="pb-1 font-medium">New</th>
-                      <th className="pb-1 font-medium">Source</th>
+                      <th scope="col" className="pb-1 font-medium">Package</th>
+                      <th scope="col" className="pb-1 font-medium">Current</th>
+                      <th scope="col" className="pb-1 font-medium">New</th>
+                      <th scope="col" className="pb-1 font-medium">Source</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -180,9 +180,9 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
               <table className="w-full text-sm">
                 <thead>
                   <tr className={`text-left text-xs ${secondaryText}`}>
-                    <th className="pb-1 font-medium">Action</th>
-                    <th className="pb-1 font-medium">Package</th>
-                    <th className="pb-1 font-medium">Time</th>
+                    <th scope="col" className="pb-1 font-medium">Action</th>
+                    <th scope="col" className="pb-1 font-medium">Package</th>
+                    <th scope="col" className="pb-1 font-medium">Time</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -224,10 +224,10 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
           <table className="w-full text-sm">
             <thead>
               <tr className={`text-left text-xs ${secondaryText}`}>
-                <th className="px-3 py-1.5 font-medium">Name</th>
-                <th className="px-3 py-1.5 font-medium">Description</th>
-                <th className="px-3 py-1.5 font-medium">Repository</th>
-                <th className="px-3 py-1.5 font-medium w-20"></th>
+                <th scope="col" className="px-3 py-1.5 font-medium">Name</th>
+                <th scope="col" className="px-3 py-1.5 font-medium">Description</th>
+                <th scope="col" className="px-3 py-1.5 font-medium">Repository</th>
+                <th scope="col" className="px-3 py-1.5 font-medium w-20"></th>
               </tr>
             </thead>
             <tbody>
