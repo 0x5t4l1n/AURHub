@@ -195,7 +195,11 @@ async def check_updates() -> list[dict]:
 
 
 async def get_pkgbuild(name: str) -> Optional[str]:
-    """Fetch the PKGBUILD content for an AUR package."""
+    return await get_package_file(name, "PKGBUILD")
+
+
+async def get_package_file(name: str, path: str) -> Optional[str]:
+    """Fetch a bounded text file from the AUR repository."""
     name = sanitize_package_name(name)
 
     async with httpx.AsyncClient(timeout=15) as client:

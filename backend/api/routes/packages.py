@@ -75,6 +75,23 @@ async def scan_package(name: str):
                 "message": "PKGBUILD not found (may be a pacman package)",
             }
         result = scan_pkgbuild(name, pkgbuild)
+        paths, skipped = related_source_paths(pkgbuild)
+        for path in paths:
+            content = await aur_service.get_package_file(name, path)
+            if content is not None:
+                add_related_findings(result, path, content)
+            else:
+                result.findings.append(ScanFinding(
+                    severity="info",
+                    category="scan_scope",
+                    description=f"Could not retrieve {path} for inspection",
+                ))
+        if skipped:
+            result.findings.append(ScanFinding(
+                severity="info",
+                category="scan_scope",
+                description="Some remote or additional source files were outside this scan's scope",
+            ))
         return result.to_dict()
     except ConnectionError:
         return {
