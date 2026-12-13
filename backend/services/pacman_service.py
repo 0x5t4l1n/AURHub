@@ -76,20 +76,44 @@ def _parse_package_info(output: str) -> dict:
     info = {}
     current_key = None
     current_value = []
+    optional_dependencies = []
 
     for line in output.split("\n"):
+        if current_key == "optional_deps" and line.startswith("  "):
+            optional_dependencies.append(line.strip())
         if ":" in line and not line.startswith(" "):
             if current_key:
                 info[current_key] = " ".join(current_value).strip()
             parts = line.split(":", 1)
             current_key = parts[0].strip().lower().replace(" ", "_")
-            current_value = [parts[1].strip()] if len(parts) > 1 else []
+            current_value = [parts[1].strip()]
+            if current_key == "optional_deps" and parts[1].strip() != "None":
+                optional_dependencies.append(parts[1].strip())
         elif line.startswith("  ") and current_key:
             current_value.append(line.strip())
 
     if current_key:
         info[current_key] = " ".join(current_value).strip()
 
+    for original, normalized in {
+        "architecture": "arch",
+        "download_size": "size",
+        "installed_size": "install_size",
+    }.items():
+        if original in info:
+            info[normalized] = info[original]
+
+    for original, normalized in {
+        "depends_on": "depends",
+        "licenses": "licenses",
+        "groups": "groups",
+        "provides": "provides",
+        "conflicts_with": "conflicts",
+        "replaces": "replaces",
+    }.items():
+        value = info.get(original)
+        info[normalized] = value.split() if value and value != "None" else []
+    info["opt_depends"] = [entry for entry in optional_dependencies if entry]
     return info
 
 
