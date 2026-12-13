@@ -32,7 +32,6 @@ export default function SettingsPage() {
       <div className={panel}><div className={hdr}>AUR Helper</div>
         <div className={row}><div><div className="text-sm">AUR Helper</div><div className={`text-xs mt-0.5 ${sec}`}>Helper used for AUR packages</div></div>
           <select defaultValue="yay" className={sel}><option value="yay">yay</option><option value="paru">paru</option><option value="trizen">trizen</option></select></div>
-        <div className={row}><div><div className="text-sm">Check AUR updates</div></div><input type="checkbox" defaultChecked className="accent-arch-blue" /></div>
       </div>
 
       <div className={panel}><div className={hdr}>Backend Status</div>
@@ -40,12 +39,6 @@ export default function SettingsPage() {
           {healthLoading ? <span className={`text-sm ${sec}`}>Checking...</span> : health ? <span className="text-sm text-green-500 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500 inline-block" />{health.status}</span> : <span className="text-sm text-red-400">Disconnected</span>}</div>
         <div className={row}><div className="text-sm">Database</div><span className={`text-sm ${sec}`}>{health?.database || 'Unknown'}</span></div>
         <div className={row}><div className="text-sm">API Version</div><span className={`text-sm font-mono ${sec}`}>{health?.version || '—'}</span></div>
-      </div>
-
-      <div className={panel}><div className={hdr}>Notifications</div>
-        <div className={row}><div><div className="text-sm">Desktop notifications</div><div className={`text-xs mt-0.5 ${sec}`}>Show notifications for updates</div></div><input type="checkbox" defaultChecked className="accent-arch-blue" /></div>
-        <div className={row}><div><div className="text-sm">Update check interval</div></div>
-          <select className={sel} defaultValue="6h"><option value="1h">Every hour</option><option value="6h">Every 6 hours</option><option value="24h">Daily</option><option value="never">Never</option></select></div>
       </div>
 
       <div className={panel}><div className={hdr}>Cache</div>
