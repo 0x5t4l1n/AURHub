@@ -16,6 +16,7 @@ pkgbase = archstore-git
 	depends = python-pydantic
 	depends = xdg-utils
 	depends = polkit
+	depends = pacman-contrib
 	optdepends = yay: Arch User Repository (AUR) helper support (recommended)
 	optdepends = paru: Alternative AUR helper support
 	provides = archstore
