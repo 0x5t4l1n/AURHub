@@ -1,13 +1,14 @@
 import { useTheme } from '../lib/theme';
 
 interface StatusBarProps {
+  version: string | null;
   mode: 'native' | 'container' | null;
   backendStatus: 'connected' | 'disconnected' | 'checking';
   installedCount: number;
   updatesCount: number;
 }
 
-export default function StatusBar({ mode, backendStatus, installedCount, updatesCount }: StatusBarProps) {
+export default function StatusBar({ mode, version, backendStatus, installedCount, updatesCount }: StatusBarProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -41,7 +42,7 @@ export default function StatusBar({ mode, backendStatus, installedCount, updates
 
       <div className="flex-1" />
 
-      <span>ArchStore v1.0.0</span>
+      <span>ArchStore{version && ` v${version}`}</span>
     </footer>
   );
 }
