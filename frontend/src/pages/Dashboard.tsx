@@ -13,11 +13,12 @@ import type { Page, UpdatePackage } from '../types';
 
 interface DashboardProps {
   nativeManagement: boolean;
+  onSearch: (query: string) => void;
   onNavigate: (page: Page) => void;
   onSelectPackage: (name: string) => void;
 }
 
-export default function Dashboard({ nativeManagement, onNavigate, onSelectPackage }: DashboardProps) {
+export default function Dashboard({ nativeManagement, onNavigate, onSelectPackage, onSearch }: DashboardProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [updates, setUpdates] = useState<UpdatePackage[]>([]);
@@ -88,7 +89,7 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
               onChange={e => setQuickSearch(e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter' && quickSearch.trim()) {
-                  onNavigate('search');
+                  onSearch(quickSearch.trim());
                 }
               }}
               className={`w-full pl-8 pr-3 py-1.5 text-sm border rounded-sm ${
@@ -99,7 +100,7 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
             />
           </div>
           <button
-            onClick={() => onNavigate('search')}
+            onClick={() => onSearch(quickSearch.trim())}
             className="px-4 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover"
           >
             Search

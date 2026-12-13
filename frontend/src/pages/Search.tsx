@@ -5,13 +5,14 @@ import { api } from '../lib/api';
 import type { Package } from '../types';
 
 interface SearchProps {
+  initialQuery: string;
   onSelectPackage: (name: string) => void;
 }
 
-export default function SearchPage({ onSelectPackage }: SearchProps) {
+export default function SearchPage({ initialQuery, onSelectPackage }: SearchProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [source, setSource] = useState('all');
   const [sort, setSort] = useState('name');
   const [results, setResults] = useState<Package[]>([]);

@@ -17,6 +17,7 @@ export default function App() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [activePage, setActivePage] = useState<Page>('dashboard');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
   const [previousPage, setPreviousPage] = useState<Page>('dashboard');
   const [backendStatus, setBackendStatus] = useState<'connected' | 'disconnected' | 'checking'>('checking');
@@ -51,6 +52,11 @@ export default function App() {
     setActivePage(page);
   };
 
+  const openSearch = (query: string) => {
+    setSearchQuery(query);
+    navigate('search');
+  };
+
   const selectPackage = (name: string) => {
     setPreviousPage(activePage);
     setSelectedPackage(name);
@@ -68,9 +74,9 @@ export default function App() {
     }
     switch (activePage) {
       case 'dashboard':
-        return <Dashboard nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
+        return <Dashboard onSearch={openSearch} nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
       case 'search':
-        return <SearchPage onSelectPackage={selectPackage} />;
+        return <SearchPage initialQuery={searchQuery} onSelectPackage={selectPackage} />;
       case 'installed':
         return <Installed onSelectPackage={selectPackage} />;
       case 'updates':
@@ -80,7 +86,7 @@ export default function App() {
       case 'settings':
         return <SettingsPage />;
       default:
-        return <Dashboard nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
+        return <Dashboard onSearch={openSearch} nativeManagement={nativeManagement} onNavigate={navigate} onSelectPackage={selectPackage} />;
     }
   };
 
