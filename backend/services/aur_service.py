@@ -168,7 +168,15 @@ async def get_package_file(name: str, path: str) -> Optional[str]:
         async with _file_client() as client:
             info = await client.get(f"{AUR_RPC_BASE}/info", params={"arg[]": name})
             info.raise_for_status()
-            results = info.json().get("results", [])
+            try:
+                payload = info.json()
+            except ValueError as exc:
+                raise ConnectionError("AUR returned an invalid package lookup response") from exc
+            if not isinstance(payload, dict) or payload.get("type") == "error":
+                raise ConnectionError("AUR could not complete the package lookup")
+            results = payload.get("results")
+            if not isinstance(results, list) or (results and not isinstance(results[0], dict)):
+                raise ConnectionError("AUR returned an invalid package lookup response")
             if not results:
                 return None
             branch = results[0].get("PackageBase") or name
