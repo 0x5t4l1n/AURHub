@@ -81,8 +81,7 @@ export const api = {
     request<ScanResult>(`/packages/${encodeURIComponent(name)}/scan`, { signal }),
 
   // Updates
-  checkUpdates: () =>
-    request<UpdatesResult>('/updates/check'),
+  checkUpdates,
 
   applyUpdates: () => runOperation('upgrade'),
 

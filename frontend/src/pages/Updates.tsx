@@ -23,7 +23,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
     setCheckError('');
     setLoading(true);
     try {
-      const data = await api.checkUpdates();
+      const data = await api.checkUpdates(force);
       setUpdates(data.results);
       onUpdatesLoaded(data.count);
     } catch (err) {
@@ -33,7 +33,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
     }
   }, [onUpdatesLoaded]);
 
-  useEffect(() => { void Promise.resolve().then(loadUpdates); }, [loadUpdates]);
+  useEffect(() => { void Promise.resolve().then(() => loadUpdates()); }, [loadUpdates]);
 
   const handleApply = async () => {
     setApplying(true);
@@ -44,7 +44,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
       }
       setLoading(true);
       setError('');
-      await loadUpdates();
+      await loadUpdates(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Update failed');
     } finally {
@@ -165,7 +165,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
         </h1>
         <div className="flex gap-2">
           <button
-            onClick={loadUpdates}
+            onClick={() => { void loadUpdates(true); }}
             disabled={loading}
             className={`px-3 py-1.5 text-sm border rounded-sm ${
               isDark
