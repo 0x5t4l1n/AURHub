@@ -4,6 +4,8 @@ Handles all interactions with the Arch User Repository via the official RPC API
 and yay for installations.
 """
 
+from urllib.parse import quote
+
 import asyncio
 import httpx
 from container_mode import CONTAINER_MODE
@@ -44,7 +46,7 @@ async def search_packages(query: str) -> list[dict]:
     async with httpx.AsyncClient(timeout=15) as client:
         try:
             response = await client.get(
-                f"{AUR_RPC_BASE}/search/{query}",
+                f"{AUR_RPC_BASE}/search/{quote(query, safe="")}",
                 params={"by": "name-desc"},
             )
             response.raise_for_status()
