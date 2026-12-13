@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { useTheme } from './lib/theme';
 import { api } from './lib/api';
 import Sidebar from './components/Sidebar';
@@ -13,6 +14,8 @@ import Categories from './pages/Categories';
 import SettingsPage from './pages/Settings';
 import PackageDetails from './pages/PackageDetails';
 import type { Category, Page } from './types';
+
+const navigationPages: Page[] = ['search', 'installed', 'updates', 'categories', 'settings'];
 
 export default function App() {
   const { theme } = useTheme();
@@ -61,8 +64,7 @@ export default function App() {
   const nativeManagement = mode === 'native';
 
   const navigate = (page: Page) => {
-    setSelectedPackage(null);
-    setActivePage(page);
+    routerNavigate(page === 'dashboard' ? '/' : `/${page}`);
   };
 
   const openSearch = (query: string) => {
@@ -71,14 +73,12 @@ export default function App() {
   };
 
   const selectPackage = (name: string) => {
-    setPreviousPage(activePage);
-    setSelectedPackage(name);
-    setActivePage('package-details');
+    routerNavigate(`/packages/${encodeURIComponent(name)}`, { state: { fromApp: true } });
   };
 
   const goBack = () => {
-    setSelectedPackage(null);
-    setActivePage(previousPage);
+    if (location.state?.fromApp) routerNavigate(-1);
+    else routerNavigate('/');
   };
 
   const renderPage = () => {
