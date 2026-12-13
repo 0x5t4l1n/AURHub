@@ -66,6 +66,7 @@ export default function PackageDetails({ packageName, onBack, nativeManagement }
   };
 
   const handleRemove = async () => {
+    if (!window.confirm(`Remove ${packageName} from this system?`)) return;
     setActionLoading(true);
     try {
       await api.removePackage(packageName);
