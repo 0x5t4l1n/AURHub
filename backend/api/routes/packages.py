@@ -3,6 +3,8 @@ Package API routes for ArchStore.
 Handles search, info, install, and remove endpoints.
 """
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from api.routes.native import require_native
 from services import package_service, aur_service
@@ -16,12 +18,26 @@ router = APIRouter(prefix="/api/packages", tags=["packages"])
 async def search_packages(
     q: str = Query(..., min_length=1, max_length=128, description="Search query"),
     source: str = Query("all", description="Source filter: all, pacman, aur"),
+    limit: int = Query(100, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    sort: Literal["rank", "name", "repo"] = "rank",
 ):
     """Search packages across pacman and AUR."""
     try:
         query = sanitize_search_query(q)
         results = await package_service.search_packages(query, source)
-        return {"results": results, "count": len(results), "query": query, "source": source}
+        if sort == "name":
+            results = sorted(results, key=lambda package: package["name"].casefold())
+        elif sort == "repo":
+            results = sorted(results, key=lambda package: (
+                package.get("repository", "").casefold(), package["name"].casefold()
+            ))
+        return {
+            "results": results[offset:offset + limit],
+            "count": len(results),
+            "query": query,
+            "source": source,
+        }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

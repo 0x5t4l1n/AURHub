@@ -4,6 +4,8 @@ import { useTheme } from '../lib/theme';
 import { api } from '../lib/api';
 import type { Package } from '../types';
 
+const pageSize = 25;
+
 interface SearchProps {
   onSelectPackage: (name: string) => void;
 }
@@ -16,24 +18,28 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
   const [sort, setSort] = useState('name');
   const [results, setResults] = useState<Package[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeSearch, setActiveSearch] = useState<{ query: string; source: string; sort: string } | null>(null);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState('');
   const [installing, setInstalling] = useState<string | null>(null);
 
-  const doSearch = async () => {
-    if (!query.trim()) return;
+  const doSearch = async (offsetPage = 0, filters = { query: query.trim(), source, sort }) => {
+    if (!filters.query || loading) return;
     setLoading(true);
     setError('');
     setSearched(true);
     try {
-      const data = await api.searchPackages(query.trim(), source);
-      const sorted = [...data.results];
-      if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
-      else if (sort === 'repo') sorted.sort((a, b) => a.repository.localeCompare(b.repository));
-      setResults(sorted);
+      const data = await api.searchPackages(filters.query, filters.source, offsetPage * pageSize, pageSize, filters.sort);
+      setResults(data.results);
+      setTotal(data.count);
+      setPage(offsetPage);
+      setActiveSearch(filters);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed');
       setResults([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
@@ -44,7 +50,7 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
     try {
       await api.installPackage(name);
       // Refresh search
-      await doSearch();
+      if (activeSearch) await doSearch(page, activeSearch);
     } catch {
       // silently fail for demo
     } finally {
@@ -114,7 +120,7 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
           </div>
 
           <button
-            onClick={doSearch}
+            onClick={() => { void doSearch(); }}
             disabled={loading || !query.trim()}
             className="px-4 py-1.5 text-sm bg-arch-blue text-white rounded-sm hover:bg-arch-blue-hover disabled:opacity-50"
           >
@@ -137,7 +143,7 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
               Results
             </span>
             <span className={`text-xs ${secondaryText}`}>
-              {results.length} package{results.length !== 1 ? 's' : ''} found
+              {total} package{total !== 1 ? 's' : ''} found
             </span>
           </div>
 
@@ -221,6 +227,13 @@ export default function SearchPage({ onSelectPackage }: SearchProps) {
                   ))}
                 </tbody>
               </table>
+              {activeSearch && total > pageSize && (
+                <nav aria-label="Search result pages" className="flex items-center gap-3 p-3 text-sm">
+                  <button disabled={loading || page === 0} onClick={() => { void doSearch(page - 1, activeSearch); }}>Previous</button>
+                  <span>Page {page + 1} of {Math.ceil(total / pageSize)}</span>
+                  <button disabled={loading || (page + 1) * pageSize >= total} onClick={() => { void doSearch(page + 1, activeSearch); }}>Next</button>
+                </nav>
+              )}
             </div>
           )}
         </div>

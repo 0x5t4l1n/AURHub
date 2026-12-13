@@ -24,8 +24,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   // Packages
-  searchPackages: (query: string, source = 'all') =>
-    request<SearchResult>(`/packages/search?q=${encodeURIComponent(query)}&source=${source}`),
+  searchPackages: (query: string, source = 'all', offset = 0, limit = 100, sort = 'rank') => {
+    const params = new URLSearchParams({ q: query, source, offset: String(offset), limit: String(limit), sort });
+    return request<SearchResult>(`/packages/search?${params}`);
+  },
 
   getPackageInfo: (name: string) =>
     request<Package>(`/packages/${encodeURIComponent(name)}`),
