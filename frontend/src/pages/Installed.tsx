@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2, Info } from 'lucide-react';
 import { useTheme } from '../lib/theme';
-import { api } from '../lib/api';
+import { api, useWriteBusy } from '../lib/api';
 import type { Package } from '../types';
 
 interface InstalledProps {
@@ -9,6 +9,7 @@ interface InstalledProps {
 }
 
 export default function Installed({ onSelectPackage }: InstalledProps) {
+  const writeBusy = useWriteBusy();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [packages, setPackages] = useState<Package[]>([]);
@@ -175,7 +176,7 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
                       </button>
                       <button
                         onClick={e => { e.stopPropagation(); handleRemove(pkg.name); }}
-                        disabled={removing === pkg.name}
+                        disabled={removing === pkg.name || writeBusy}
                         className="p-1 rounded-sm text-red-400 hover:bg-red-900/20 disabled:opacity-50"
                         title="Remove"
                       >

@@ -54,5 +54,7 @@ async def apply_updates():
             "success": code == 0,
             "message": stdout if code == 0 else stderr,
         }
+    except OperationBusy as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Update failed: {str(e)}")
