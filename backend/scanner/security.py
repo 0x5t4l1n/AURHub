@@ -61,8 +61,6 @@ CRITICAL_PATTERNS = [
     (r'wget\s+.*\|\s*(ba)?sh', "Remote code execution via wget pipe to shell"),
     (r'curl\s+.*\|\s*python', "Remote code execution via curl pipe to python"),
     (r'eval\s*\$\(', "Dynamic code evaluation with command substitution"),
-    (r'base64\s+(-d|--decode)', "Base64 decoding (possible obfuscation)"),
-    (r'\\x[0-9a-fA-F]{2}', "Hex-encoded characters (possible obfuscation)"),
     (r'rm\s+-rf\s+(/\s|/\*|/home|/etc|/usr|/var)', "Dangerous recursive deletion of system paths"),
     (r'chmod\s+[0-7]*777', "Setting world-writable permissions"),
     (r'chmod\s+\+s', "Setting SUID/SGID bit"),
@@ -204,7 +202,8 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
 
         # Check critical patterns
         for pattern, description in CRITICAL_PATTERNS:
-            if re.search(pattern, stripped, re.IGNORECASE):
+            if pattern not in seen_patterns and re.search(pattern, stripped, re.IGNORECASE):
+                seen_patterns.add(pattern)
                 result.findings.append(ScanFinding(
                     severity="critical",
                     category="dangerous_command",
@@ -216,7 +215,8 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
 
         # Check warning patterns
         for pattern, description in WARNING_PATTERNS:
-            if re.search(pattern, stripped, re.IGNORECASE):
+            if pattern not in seen_patterns and re.search(pattern, stripped, re.IGNORECASE):
+                seen_patterns.add(pattern)
                 result.findings.append(ScanFinding(
                     severity="warning",
                     category="suspicious_command",
@@ -226,9 +226,13 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
                 ))
                 result.risk_score += 5
 
+        if re.match(r"^(?:function\s+)?check\s*\(\s*\)\s*(?:\{|$)", stripped):
+            has_check = True
+
         # Check info patterns
         for pattern, description in INFO_PATTERNS:
-            if re.search(pattern, stripped, re.IGNORECASE):
+            if pattern not in seen_patterns and re.search(pattern, stripped, re.IGNORECASE):
+                seen_patterns.add(pattern)
                 result.findings.append(ScanFinding(
                     severity="info",
                     category="metadata",
@@ -240,7 +244,7 @@ def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
     _add_verification_findings(result, content)
 
     # Check for missing check() function
-    if "check()" not in content:
+    if not has_check:
         result.findings.append(ScanFinding(
             severity="info",
             category="best_practice",
