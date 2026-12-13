@@ -4,7 +4,6 @@ import {
   ArrowDownToLine,
   Package,
   Grid3X3,
-  Clock,
   ChevronRight,
 } from 'lucide-react';
 import { useTheme } from '../lib/theme';
@@ -39,7 +38,7 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
   const sectionTitle = `text-lg font-medium mb-2 ${isDark ? 'text-dark-text' : 'text-light-text'}`;
   const secondaryText = isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary';
 
-  const popularPackages = [
+  const suggestedPackages = [
     { name: 'firefox', desc: 'Standalone web browser from Mozilla', repo: 'extra' },
     { name: 'vim', desc: 'Highly configurable text editor', repo: 'extra' },
     { name: 'git', desc: 'Distributed version control system', repo: 'extra' },
@@ -57,14 +56,6 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
     { name: 'Multimedia', icon: '🎵' },
     { name: 'Games', icon: '🎮' },
     { name: 'Desktop', icon: '🖥' },
-  ];
-
-  const recentActivity = [
-    { action: 'Installed', pkg: 'neovim', time: '2 hours ago' },
-    { action: 'Updated', pkg: 'firefox', time: '5 hours ago' },
-    { action: 'Removed', pkg: 'nano', time: '1 day ago' },
-    { action: 'Installed', pkg: 'ripgrep', time: '2 days ago' },
-    { action: 'Updated', pkg: 'linux', time: '3 days ago' },
   ];
 
   return (
@@ -108,7 +99,7 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
       </div>
 
       {nativeManagement && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-4">
           {/* Updates available */}
           <div className={panelClass}>
             <div className={`px-3 py-2 border-b flex items-center justify-between ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
@@ -168,56 +159,15 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
             </div>
           </div>
 
-          {/* Recent activity */}
-          <div className={panelClass}>
-            <div className={`px-3 py-2 border-b ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-              <h2 className={sectionTitle} style={{ marginBottom: 0 }}>
-                <Clock size={16} className="inline mr-1.5 text-arch-blue" />
-                Recent Activity
-              </h2>
-            </div>
-            <div className="p-3">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className={`text-left text-xs ${secondaryText}`}>
-                    <th className="pb-1 font-medium">Action</th>
-                    <th className="pb-1 font-medium">Package</th>
-                    <th className="pb-1 font-medium">Time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentActivity.map((a, i) => (
-                    <tr key={i} className={`border-t ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-                      <td className="py-1">
-                        <span className={`text-xs px-1.5 py-0.5 rounded-sm ${
-                          a.action === 'Installed'
-                            ? 'bg-green-900/30 text-green-400'
-                            : a.action === 'Updated'
-                              ? 'bg-arch-blue-light text-arch-blue'
-                              : 'bg-red-900/30 text-red-400'
-                        }`}>
-                          {a.action}
-                        </span>
-                      </td>
-                      <td className="py-1 text-arch-blue cursor-pointer hover:underline" onClick={() => onSelectPackage(a.pkg)}>
-                        {a.pkg}
-                      </td>
-                      <td className={`py-1 ${secondaryText}`}>{a.time}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       )}
 
-      {/* Popular packages */}
+      {/* Suggested packages */}
       <div className={panelClass}>
         <div className={`px-3 py-2 border-b ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
           <h2 className={sectionTitle} style={{ marginBottom: 0 }}>
             <Package size={16} className="inline mr-1.5 text-arch-blue" />
-            Popular Packages
+            Suggested Packages
           </h2>
         </div>
         <div className="p-0">
@@ -231,7 +181,7 @@ export default function Dashboard({ nativeManagement, onNavigate, onSelectPackag
               </tr>
             </thead>
             <tbody>
-              {popularPackages.map(pkg => (
+              {suggestedPackages.map(pkg => (
                 <tr
                   key={pkg.name}
                   className={`border-t cursor-pointer ${
