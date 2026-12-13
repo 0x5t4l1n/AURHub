@@ -7,7 +7,7 @@ pkgrel=1
 pkgdesc="Classic Arch Linux package manager client combining pacman and AUR"
 arch=('x86_64')
 url="https://github.com/0x5t4l1n/AURHub"
-license=('GPL-3.0-only')
+license=('GPL-3.0-or-later')
 depends=(
   'python'
   'python-fastapi'
