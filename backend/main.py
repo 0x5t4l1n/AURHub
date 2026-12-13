@@ -3,6 +3,9 @@ ArchStore Backend — Main Application
 A lightweight package store API for Arch Linux.
 """
 
+import asyncio
+import logging
+import sqlite3
 import sys
 import os
 from pathlib import Path
@@ -14,7 +17,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from database.db import db
 from container_mode import CONTAINER_MODE
 from api.routes import packages, updates, categories
@@ -62,12 +65,19 @@ app.include_router(categories.router)
 @app.get("/api/health")
 async def health():
     """Detailed health check."""
-    return {
+    payload = {
         "mode": "container" if CONTAINER_MODE else "native",
         "status": "healthy",
         "database": "connected",
         "version": "1.0.0",
     }
+    try:
+        await asyncio.wait_for(db.ping(), timeout=1)
+    except (TimeoutError, sqlite3.Error, RuntimeError):
+        logging.getLogger(__name__).warning("Database health check failed", exc_info=True)
+        payload.update(status="degraded", database="unavailable")
+        return JSONResponse(payload, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
+    return payload
 
 
 @app.post("/api/cache/clear")
