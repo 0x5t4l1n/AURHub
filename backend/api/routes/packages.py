@@ -6,7 +6,7 @@ Handles search, info, install, and remove endpoints.
 from fastapi import APIRouter, Depends, HTTPException, Query
 from api.routes.native import require_native
 from services import package_service, aur_service
-from scanner.security import scan_pkgbuild
+from scanner.security import ScanFinding, add_related_findings, related_source_paths, scan_pkgbuild
 from utils.sanitize import sanitize_package_name, sanitize_search_query
 
 router = APIRouter(prefix="/api/packages", tags=["packages"])
@@ -71,6 +71,23 @@ async def scan_package(name: str):
                 "message": "PKGBUILD not found (may be a pacman package)",
             }
         result = scan_pkgbuild(name, pkgbuild)
+        paths, skipped = related_source_paths(pkgbuild)
+        for path in paths:
+            content = await aur_service.get_package_file(name, path)
+            if content is not None:
+                add_related_findings(result, path, content)
+            else:
+                result.findings.append(ScanFinding(
+                    severity="info",
+                    category="scan_scope",
+                    description=f"Could not retrieve {path} for inspection",
+                ))
+        if skipped:
+            result.findings.append(ScanFinding(
+                severity="info",
+                category="scan_scope",
+                description="Some remote or additional source files were outside this scan's scope",
+            ))
         return result.to_dict()
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

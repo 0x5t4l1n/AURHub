@@ -4,6 +4,7 @@ Analyzes PKGBUILD files for suspicious or dangerous patterns.
 """
 
 import re
+import shlex
 from dataclasses import dataclass, field
 
 @dataclass
@@ -91,6 +92,38 @@ INFO_PATTERNS = [
     (r'sha256sums=|sha512sums=|md5sums=', "Checksum verification present"),
     (r'check\(\)', "Check function present (good practice)"),
 ]
+
+
+def related_source_paths(content: str, limit: int = 12) -> tuple[list[str], bool]:
+    """Read literal install and source declarations without evaluating shell code."""
+    paths = {}
+    remote = False
+    for match in re.finditer(r"^\s*(?:install=([^\n]+)|source(?:_\w+)?=\((.*?)\))",
+                             content, re.MULTILINE | re.DOTALL):
+        try:
+            values = shlex.split(match.group(1) or match.group(2), comments=True)
+        except ValueError:
+            continue
+        for value in values:
+            if "://" in value:
+                remote = True
+                continue
+            if (re.fullmatch(r"[a-zA-Z0-9_.+-]+(?:/[a-zA-Z0-9_.+-]+)*", value)
+                    and all(part not in (".", "..") for part in value.split("/"))
+                    and value != "PKGBUILD"):
+                paths[value] = None
+    return list(paths)[:limit], remote or len(paths) > limit
+
+
+def add_related_findings(result: ScanResult, path: str, content: str):
+    findings = scan_pkgbuild(result.package_name, content).findings
+    for finding in findings:
+        if finding.category not in ("dangerous_command", "suspicious_command"):
+            continue
+        finding.description = f"{path}: {finding.description}"
+        result.findings.append(finding)
+        weight = 25 if finding.severity == "critical" else 5
+        result.risk_score = min(100, result.risk_score + weight)
 
 
 def scan_pkgbuild(package_name: str, content: str) -> ScanResult:
