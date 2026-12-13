@@ -142,9 +142,9 @@ async def is_installed(name: str) -> bool:
 
 
 async def list_installed() -> list[dict]:
-    """List all explicitly installed packages."""
+    """List all installed packages, including dependencies."""
     stdout, _, code = await _run_command(
-        ["pacman", "-Qe"], timeout=15
+        ["pacman", "-Q"], timeout=15
     )
     if code != 0:
         return []
