@@ -4,6 +4,7 @@ Handles all interactions with the pacman package manager via subprocess.
 """
 
 import asyncio
+import os
 import re
 from typing import Optional
 from utils.sanitize import sanitize_package_name
@@ -17,6 +18,7 @@ async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd,
+            env={**os.environ, "LC_ALL": "C"},
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
