@@ -16,7 +16,7 @@ from utils.sanitize import sanitize_package_name
 router = APIRouter(dependencies=[Depends(guard_package_writes)], prefix="/api/packages", tags=["packages"])
 
 
-@router.get("/search")
+@router.get("/search", response_model=SearchResult, response_model_exclude_unset=True)
 async def search_packages(
     q: str = Query(..., min_length=1, max_length=128, description="Search query"),
     source: Literal["all", "pacman", "aur"] = Query("all", description="Source filter: all, pacman, aur"),
@@ -31,7 +31,7 @@ async def search_packages(
         raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
 
 
-@router.get("/installed", dependencies=[Depends(require_native)])
+@router.get("/installed", response_model=PackageList, response_model_exclude_unset=True, dependencies=[Depends(require_native)])
 async def list_installed():
     """List all installed packages."""
     try:
@@ -41,7 +41,7 @@ async def list_installed():
         raise HTTPException(status_code=500, detail=f"Failed to list packages: {str(e)}")
 
 
-@router.get("/{name}")
+@router.get("/{name}", response_model=Package, response_model_exclude_unset=True)
 async def get_package_info(name: str):
     """Get detailed info about a specific package."""
     try:
@@ -58,7 +58,7 @@ async def get_package_info(name: str):
         raise HTTPException(status_code=500, detail=f"Failed to get package info: {str(e)}")
 
 
-@router.get("/{name}/scan")
+@router.get("/{name}/scan", response_model=ScanResult, response_model_exclude_unset=True)
 async def scan_package(name: str):
     """Scan an AUR package's PKGBUILD for security issues."""
     try:
