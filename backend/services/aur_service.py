@@ -187,4 +187,11 @@ def _normalize_aur_package(pkg: dict) -> dict:
         "aur_url": f"{AUR_PACKAGE_URL}/{pkg.get('Name', '')}",
         "package_base": pkg.get("PackageBase", ""),
         "installed": False,
+        "depends": pkg.get("Depends") or [],
+        "make_depends": pkg.get("MakeDepends") or [],
+        "opt_depends": pkg.get("OptDepends") or [],
+        "licenses": pkg.get("License") or [],
+        "provides": pkg.get("Provides") or [],
+        "conflicts": pkg.get("Conflicts") or [],
+        "replaces": pkg.get("Replaces") or [],
     }
