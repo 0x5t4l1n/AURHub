@@ -30,20 +30,29 @@ async def apply_updates():
     """Apply all available updates. This is a long-running operation."""
     try:
         import asyncio
-        from utils.sanitize import sanitize_package_name
 
-        async def _run_command(cmd, timeout=600):
+        async def _run_command(cmd):
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-            return stdout.decode(), stderr.decode(), proc.returncode
+            completion = asyncio.create_task(proc.communicate())
+            try:
+                stdout, stderr = await asyncio.shield(completion)
+            except asyncio.CancelledError:
+                # Let the package manager finish its transaction and release its lock.
+                await completion
+                raise
+            return (
+                stdout.decode(errors="replace"),
+                stderr.decode(errors="replace"),
+                proc.returncode,
+            )
 
         # Run system update via yay (handles both pacman and AUR)
         stdout, stderr, code = await _run_command(
-            ["yay", "-Syu", "--noconfirm"], timeout=600
+            ["yay", "-Syu", "--noconfirm"]
         )
 
         return {

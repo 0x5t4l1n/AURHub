@@ -31,7 +31,12 @@ async def _run_command(cmd: list[str], timeout: int = 30) -> tuple[str, str, int
             proc.returncode,
         )
     except asyncio.TimeoutError:
-        proc.kill()
+        if proc.returncode is None:
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+        await proc.communicate()
         return "", "Command timed out", -1
     except Exception as e:
         return "", str(e), -1
