@@ -3,7 +3,7 @@ export interface Package {
   description: string;
   version: string;
   repository: string;
-  source: 'pacman' | 'aur';
+  source: 'pacman' | 'aur' | 'foreign';
   installed: boolean;
   installed_version?: string;
   url?: string;

@@ -93,7 +93,7 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
           <select value={sourceFilter} onChange={e => setSourceFilter(e.target.value)} className={selectClass}>
             <option value="all">All Sources</option>
             <option value="pacman">Pacman</option>
-            <option value="aur">AUR</option>
+            <option value="foreign">Foreign (AUR or local)</option>
           </select>
           <button
             onClick={loadPackages}
@@ -157,11 +157,11 @@ export default function Installed({ onSelectPackage }: InstalledProps) {
                     </td>
                     <td className="px-3 py-1.5">
                       <span className={`text-xs px-1.5 py-0.5 rounded-sm ${
-                        pkg.source === 'aur'
+                        pkg.source === 'foreign'
                           ? 'bg-arch-blue-light text-arch-blue'
                           : isDark ? 'bg-dark-active text-dark-text-secondary' : 'bg-light-active text-light-text-secondary'
                       }`}>
-                        {pkg.source === 'aur' ? 'AUR' : pkg.repository || 'pacman'}
+                        {pkg.source === 'foreign' ? 'Foreign' : pkg.repository || 'pacman'}
                       </span>
                     </td>
                     <td className="px-3 py-1.5 flex gap-1">
