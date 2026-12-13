@@ -26,6 +26,7 @@ elif is_system_install:
 else:
     DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "archstore.db")
 
+MAX_CACHE_ROWS = 1000
 CACHE_TTL = 900  # 15 minutes in seconds
 
 
@@ -42,6 +43,7 @@ class Database:
         self._db.row_factory = aiosqlite.Row
         await self._db.execute("PRAGMA journal_mode=WAL")
         await self._create_tables()
+        await self.cleanup_expired()
 
     async def close(self):
         """Close database connection."""
@@ -97,6 +99,13 @@ class Database:
                VALUES (?, ?, ?, ?)""",
             (query, source, json.dumps(results), time.time())
         )
+        await self._db.execute(
+            """DELETE FROM search_cache WHERE created_at < ? OR rowid IN (
+                   SELECT rowid FROM search_cache ORDER BY created_at DESC, rowid DESC
+                   LIMIT -1 OFFSET ?
+               )""",
+            (time.time() - CACHE_TTL, MAX_CACHE_ROWS),
+        )
         await self._db.commit()
 
     async def get_cached_package(self, name: str) -> Optional[dict]:
@@ -116,6 +125,13 @@ class Database:
             """INSERT OR REPLACE INTO package_cache (name, data, created_at)
                VALUES (?, ?, ?)""",
             (name, json.dumps(data), time.time())
+        )
+        await self._db.execute(
+            """DELETE FROM package_cache WHERE created_at < ? OR rowid IN (
+                   SELECT rowid FROM package_cache ORDER BY created_at DESC, rowid DESC
+                   LIMIT -1 OFFSET ?
+               )""",
+            (time.time() - CACHE_TTL, MAX_CACHE_ROWS),
         )
         await self._db.commit()
 
