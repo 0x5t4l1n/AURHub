@@ -22,7 +22,17 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+export interface PackageOperation {
+  id: number;
+  action: string;
+  package: string | null;
+  success: 0 | 1;
+  duration_ms: number;
+  completed_at: number;
+}
+
 export const api = {
+  recentOperations: () => request<{ results: PackageOperation[] }>('/operations'),
   // Packages
   searchPackages: (query: string, source = 'all') =>
     request<SearchResult>(`/packages/search?q=${encodeURIComponent(query)}&source=${source}`),

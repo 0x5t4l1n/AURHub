@@ -66,6 +66,15 @@ class Database:
                 created_at REAL NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS package_operations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                action TEXT NOT NULL,
+                package TEXT,
+                success INTEGER NOT NULL,
+                duration_ms INTEGER NOT NULL,
+                completed_at REAL NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
@@ -134,6 +143,24 @@ class Database:
             (key, value)
         )
         await self._db.commit()
+
+    async def record_operation(self, action: str, name: str | None, success: bool, duration_ms: int):
+        await self._db.execute(
+            """INSERT INTO package_operations(action, package, success, duration_ms, completed_at)
+               VALUES (?, ?, ?, ?, ?)""",
+            (action, name, success, duration_ms, time.time()),
+        )
+        await self._db.execute(
+            """DELETE FROM package_operations WHERE id <=
+               (SELECT id FROM package_operations ORDER BY id DESC LIMIT 1 OFFSET 499) - 1"""
+        )
+        await self._db.commit()
+
+    async def recent_operations(self, limit: int = 20) -> list[dict]:
+        async with self._db.execute(
+            "SELECT * FROM package_operations ORDER BY id DESC LIMIT ?", (limit,)
+        ) as cursor:
+            return [dict(row) for row in await cursor.fetchall()]
 
     async def clear_cache(self):
         """Clear all cached data."""

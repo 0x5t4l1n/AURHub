@@ -6,6 +6,7 @@ Handles search, info, install, and remove endpoints.
 from fastapi import APIRouter, Depends, HTTPException, Query
 from api.routes.native import require_native
 from services import package_service, aur_service
+from services.operation_history import record_operation
 from scanner.security import scan_pkgbuild
 from utils.sanitize import sanitize_package_name, sanitize_search_query
 
@@ -81,7 +82,7 @@ async def install_package(name: str):
     """Install a package."""
     try:
         name = sanitize_package_name(name)
-        result = await package_service.install_package(name)
+        result = await record_operation("install", name, lambda: package_service.install_package(name))
         if not result["success"]:
             raise HTTPException(status_code=500, detail=result["message"])
         return result
@@ -98,7 +99,7 @@ async def remove_package(name: str):
     """Remove an installed package."""
     try:
         name = sanitize_package_name(name)
-        result = await package_service.remove_package(name)
+        result = await record_operation("remove", name, lambda: package_service.remove_package(name))
         if not result["success"]:
             raise HTTPException(status_code=500, detail=result["message"])
         return result

@@ -1,17 +1,34 @@
 import { useEffect, useState } from 'react';
 import { useTheme } from '../lib/theme';
-import { api } from '../lib/api';
+import { api, type PackageOperation } from '../lib/api';
 
 export default function SettingsPage() {
   const { theme, toggle } = useTheme();
   const isDark = theme === 'dark';
-  const [health, setHealth] = useState<{ status: string; database: string; version: string } | null>(null);
+  const [health, setHealth] = useState<{ status: string; database: string; version: string; mode: 'native' | 'container' } | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
+  const [operations, setOperations] = useState<PackageOperation[]>([]);
+  const [historyStatus, setHistoryStatus] = useState('Loading package operations…');
   const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth(null)).finally(() => setHealthLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (health?.mode !== 'native') return;
+    let current = true;
+    api.recentOperations()
+      .then(({ results }) => {
+        if (!current) return;
+        setOperations(results);
+        setHistoryStatus(results.length ? '' : 'No package operations recorded.');
+      })
+      .catch(() => {
+        if (current) setHistoryStatus('Could not load package operations.');
+      });
+    return () => { current = false; };
+  }, [health?.mode]);
 
   const handleClearCache = async () => {
     setClearing(true);
@@ -57,6 +74,23 @@ export default function SettingsPage() {
         <div className={row}><div><div className="text-sm">Theme</div><div className={`text-xs mt-0.5 ${sec}`}>Current: {theme}</div></div>
           <button onClick={toggle} className={btn}>{isDark ? 'Switch to Light' : 'Switch to Dark'}</button></div>
       </div>
+
+      {health?.mode === 'native' && (
+        <section className={panel}>
+          <h2 className={hdr}>Package Operations</h2>
+          {historyStatus && <p role="status" className="p-3 text-sm">{historyStatus}</p>}
+          <ul>
+            {operations.map(operation => (
+              <li key={operation.id} className={row}>
+                <span className="text-sm capitalize">{operation.action}{operation.package ? ` ${operation.package}` : ''}</span>
+                <span className={sec}>
+                  {operation.success ? 'Succeeded' : 'Failed'} · {new Date(operation.completed_at * 1000).toLocaleString()}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className={panel}><div className={hdr}>About</div>
         <div className={row}><div className="text-sm">ArchStore</div><span className={`text-sm font-mono ${sec}`}>v1.0.0</span></div>

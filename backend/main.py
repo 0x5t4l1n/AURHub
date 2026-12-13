@@ -11,13 +11,14 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from database.db import db
 from container_mode import CONTAINER_MODE
 from api.routes import packages, updates, categories
+from api.routes.native import require_native
 
 
 @asynccontextmanager
@@ -68,6 +69,11 @@ async def health():
         "database": "connected",
         "version": "1.0.0",
     }
+
+
+@app.get("/api/operations", dependencies=[Depends(require_native)])
+async def recent_operations():
+    return {"results": await db.recent_operations()}
 
 
 @app.post("/api/cache/clear")
