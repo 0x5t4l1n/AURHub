@@ -32,9 +32,8 @@ async def apply_updates():
     """Apply all available updates. This is a long-running operation."""
     try:
         import asyncio
-        from utils.sanitize import sanitize_package_name
 
-        async def _run_command(cmd, timeout=600):
+        async def _run_command(cmd):
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
