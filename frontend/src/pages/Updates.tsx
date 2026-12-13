@@ -56,12 +56,16 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
     });
   };
 
-  const toggleAll = () => {
-    if (selected.size === updates.length) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(updates.map(u => u.name)));
-    }
+  const toggleGroup = (items: UpdatePackage[]) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      const allSelected = items.every(item => prev.has(item.name));
+      for (const { name } of items) {
+        if (allSelected) next.delete(name);
+        else next.add(name);
+      }
+      return next;
+    });
   };
 
   const securityUpdates = updates.filter(u =>
@@ -94,7 +98,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
                 <input
                   type="checkbox"
                   checked={items.every(u => selected.has(u.name))}
-                  onChange={toggleAll}
+                  onChange={() => toggleGroup(items)}
                   className="accent-arch-blue"
                 />
               </th>
@@ -119,6 +123,7 @@ export default function Updates({ onSelectPackage, onUpdatesLoaded }: UpdatesPro
                   <input
                     type="checkbox"
                     checked={selected.has(u.name)}
+                    onClick={event => event.stopPropagation()}
                     onChange={() => toggleSelect(u.name)}
                     className="accent-arch-blue"
                   />
