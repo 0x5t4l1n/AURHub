@@ -112,6 +112,23 @@ export default function SettingsPage() {
           <button onClick={toggle} className={btn}>{isDark ? 'Switch to Light' : 'Switch to Dark'}</button></div>
       </div>
 
+      {health?.mode === 'native' && (
+        <section className={panel}>
+          <h2 className={hdr}>Package Operations</h2>
+          {historyStatus && <p role="status" className="p-3 text-sm">{historyStatus}</p>}
+          <ul>
+            {operations.map(operation => (
+              <li key={operation.id} className={row}>
+                <span className="text-sm capitalize">{operation.action}{operation.package ? ` ${operation.package}` : ''}</span>
+                <span className={sec}>
+                  {operation.success ? 'Succeeded' : 'Failed'} · {new Date(operation.completed_at * 1000).toLocaleString()}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className={panel}><div className={hdr}>About</div>
         <div className={row}><div className="text-sm">ArchStore</div><span className={`text-sm font-mono ${sec}`}>{health?.version ? `v${health.version}` : '—'}</span></div>
         <div className={row}><div className="text-sm">License</div><span className={`text-sm ${sec}`}>GPL-3.0</span></div>
