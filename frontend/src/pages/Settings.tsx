@@ -106,7 +106,7 @@ export default function SettingsPage() {
       </div>
 
       <div className={panel}><div className={hdr}>About</div>
-        <div className={row}><div className="text-sm">ArchStore</div><span className={`text-sm font-mono ${sec}`}>v1.0.0</span></div>
+        <div className={row}><div className="text-sm">ArchStore</div><span className={`text-sm font-mono ${sec}`}>{health?.version ? `v${health.version}` : '—'}</span></div>
         <div className={row}><div className="text-sm">License</div><span className={`text-sm ${sec}`}>GPL-3.0</span></div>
       </div>
     </div>

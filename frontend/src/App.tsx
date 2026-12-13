@@ -22,6 +22,7 @@ export default function App() {
   const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
   const [previousPage, setPreviousPage] = useState<Page>('dashboard');
   const [backendStatus, setBackendStatus] = useState<'connected' | 'disconnected' | 'checking'>('checking');
+  const [version, setVersion] = useState<string | null>(null);
   const [mode, setMode] = useState<'native' | 'container' | null>(null);
   const [installedCount, setInstalledCount] = useState(0);
   const [categories, setCategories] = useState<Category[] | null>(null);
@@ -30,7 +31,8 @@ export default function App() {
 
   const refreshStatus = useCallback(() => {
     api.health()
-      .then(({ mode }) => {
+      .then(({ mode, version }) => {
+        setVersion(version);
         setMode(mode);
         setBackendStatus('connected');
         if (mode === 'native') {
@@ -115,6 +117,7 @@ export default function App() {
       <OperationProgress />
       <StatusBar
         mode={mode}
+        version={version}
         backendStatus={backendStatus}
         installedCount={installedCount}
         updatesCount={updatesCount}
