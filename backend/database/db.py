@@ -43,6 +43,13 @@ class Database:
         await self._db.execute("PRAGMA journal_mode=WAL")
         await self._create_tables()
 
+    async def ping(self):
+        """Check that the active connection can read the cache schema."""
+        if self._db is None:
+            raise RuntimeError("Database is not connected")
+        async with self._db.execute("SELECT 1 FROM search_cache LIMIT 1") as cursor:
+            await cursor.fetchone()
+
     async def close(self):
         """Close database connection."""
         if self._db:

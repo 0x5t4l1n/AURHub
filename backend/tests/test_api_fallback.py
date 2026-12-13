@@ -53,8 +53,8 @@ class ApiFallbackTests(IsolatedAsyncioTestCase):
                 self.assertEqual(res_api_root.json(), {"detail": "Not found"})
 
                 res_health = await client.get("/api/health")
-                self.assertEqual(res_health.status_code, 200)
-                self.assertEqual(res_health.json()["status"], "healthy")
+                self.assertEqual(res_health.status_code, 503)
+                self.assertEqual(res_health.json()["status"], "degraded")
 
                 res_spa = await client.get("/packages/git")
                 self.assertEqual(res_spa.status_code, 200)
