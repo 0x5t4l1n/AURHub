@@ -120,7 +120,7 @@ def _parse_package_info(output: str) -> dict:
 async def search_packages(query: str) -> list[dict]:
     """Search pacman repositories."""
     stdout, stderr, code = await _run_command(
-        ["pacman", "-Ss", query], timeout=15
+        ["pacman", "-Ss", "--", query], timeout=15
     )
     if code != 0:
         return []
